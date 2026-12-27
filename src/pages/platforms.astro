@@ -1,0 +1,220 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CURRENCIES, BYLINED_TIERS, AGENTIC_STEPS } from '../data/platforms';
+
+const serializedCurrencies = JSON.stringify(CURRENCIES);
+const serializedTiers = JSON.stringify(BYLINED_TIERS);
+const serializedSteps = JSON.stringify(AGENTIC_STEPS);
+---
+<BaseLayout title="Platforms -- Secnix Systems" activePath="/platforms">
+  <div class="space-y-10">
+    <div class="space-y-2">
+      <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Products &amp; Open Source</div>
+      <h1 class="text-3xl font-bold text-ink sm:text-4xl">Secnix Platforms</h1>
+      <p class="max-w-3xl text-sm text-body sm:text-base">
+        Purpose-built publishing software and open-source AI engineering governance designed around local-first economics and operational discipline.
+      </p>
+    </div>
+
+    <!-- Secnix Bylined -->
+    <section class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col justify-between gap-4 border-b pb-6 lg:flex-row lg:items-center" style="border-color: var(--border-subtle);">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="badge-orange rounded-md px-2.5 py-1 text-xs font-semibold">Commercial SaaS</span>
+            <span class="subtle-box rounded-md px-2.5 py-1 font-mono text-xs text-body">bylined.cloud</span>
+          </div>
+          <h2 class="text-2xl font-bold text-ink">Secnix Bylined</h2>
+          <p class="max-w-2xl text-sm text-body">
+            Voice-first AI ghostwriting, structured interviews, and turnkey multi-voice podcast production. Run locally for free or scale with hosted cloud providers and transparent metered usage.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="subtle-box inline-flex rounded-xl p-1" role="group" aria-label="Display currency">
+            <button type="button" data-currency="AUD" class="curr-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition">AUD</button>
+            <button type="button" data-currency="GBP" class="curr-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition">GBP</button>
+            <button type="button" data-currency="USD" class="curr-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition">USD</button>
+            <button type="button" data-currency="EUR" class="curr-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition">EUR</button>
+          </div>
+          <div class="subtle-box inline-flex rounded-xl p-1" role="group" aria-label="Bylined tier selector">
+            <button type="button" data-tier="free" class="tier-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Free</button>
+            <button type="button" data-tier="pro" class="tier-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Pro</button>
+            <button type="button" data-tier="team" class="tier-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Team</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-12">
+        <div class="lg:col-span-7 space-y-4">
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-muted">Editorial &amp; Audio Workflow Modes</h3>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="subtle-box rounded-xl p-4">
+              <div class="font-semibold text-ink text-sm">Pressroom &amp; On The Record</div>
+              <p class="mt-1 text-xs leading-relaxed text-muted">Research-backed interview lifecycle with Producer Chemistry and adaptive pacing so drafts stay true to your voice.</p>
+            </div>
+            <div class="subtle-box rounded-xl p-4">
+              <div class="font-semibold text-ink text-sm">Roundtable Podcasts</div>
+              <p class="mt-1 text-xs leading-relaxed text-muted">Turnkey multi-voice podcast production casting distinct panelists, studio audio mastering, hosting, and Apple/iTunes RSS 2.0 feeds.</p>
+            </div>
+            <div class="subtle-box rounded-xl p-4">
+              <div class="font-semibold text-ink text-sm">Copy Desk &amp; SpokenDraft</div>
+              <p class="mt-1 text-xs leading-relaxed text-muted">Fast zero-research voice capture straight into structured Markdown articles, social threads, or short audio clips.</p>
+            </div>
+            <div class="subtle-box rounded-xl p-4">
+              <div class="font-semibold text-ink text-sm">Secret-Less Publishing</div>
+              <p class="mt-1 text-xs leading-relaxed text-muted">Publish directly to GitHub repositories, webhooks, AWS S3, or Google Cloud Storage using short-lived OIDC federation instead of static keys.</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="bylined-tier-card" class="lg:col-span-5 rounded-xl p-5 flex flex-col justify-between space-y-4" style="background: var(--bg-card-active); border: 1px solid var(--accent-orange-border);"></div>
+      </div>
+    </section>
+
+    <!-- agentic-dev -->
+    <section class="glass-card rounded-2xl p-6 sm:p-8 space-y-6">
+      <div class="flex flex-col justify-between gap-4 border-b pb-6 lg:flex-row lg:items-center" style="border-color: var(--border-subtle);">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="badge-cyan rounded-md px-2.5 py-1 text-xs font-semibold">Open Source -- Apache 2.0</span>
+            <span class="subtle-box rounded-md px-2.5 py-1 font-mono text-xs text-body">secnix/agentic-dev</span>
+          </div>
+          <h2 class="text-2xl font-bold text-ink">agentic-dev Governance CLI</h2>
+          <p class="max-w-2xl text-sm text-body">
+            Requirements-to-code discipline for AI-assisted teams. Separates architectural theory from step-by-step operational runbooks and validates changes through a parallel multi-role governance council.
+          </p>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <div class="text-xs font-semibold uppercase tracking-wider text-muted">Workflow Pipeline (Click a stage)</div>
+        <div id="agentic-steps-bar" class="grid gap-2.5 sm:grid-cols-5"></div>
+        <div id="agentic-step-detail" class="subtle-box rounded-xl p-5"></div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-3 pt-2">
+        <div class="subtle-box rounded-xl p-4">
+          <div class="text-sm font-semibold text-ink">Oracle Preflight Pattern</div>
+          <p class="mt-1 text-xs leading-relaxed text-muted">Fuses Notion, NotebookLM via MCP, and an embedded vector and symbol index so models work from verified architecture rather than guesswork.</p>
+        </div>
+        <div class="subtle-box rounded-xl p-4">
+          <div class="text-sm font-semibold text-ink">Multi-Provider + Local AI</div>
+          <p class="mt-1 text-xs leading-relaxed text-muted">Works across Gemini, Vertex AI, OpenAI, Anthropic, GitHub Copilot, and local Ollama with automatic fallback and OpenTelemetry tracing.</p>
+        </div>
+        <div class="subtle-box rounded-xl p-4">
+          <div class="text-sm font-semibold text-ink">Project Offshore Control Plane</div>
+          <p class="mt-1 text-xs leading-relaxed text-muted">Kubernetes-native orchestration exposing <code class="text-brand-orange font-mono">agentic-dev</code> over WebSockets with Jira, Notion, GitHub Actions, and Google Jules.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline define:vars={{ serializedCurrencies, serializedTiers, serializedSteps }}>
+    (function () {
+      var CURRENCIES = JSON.parse(serializedCurrencies);
+      var BYLINED_TIERS = JSON.parse(serializedTiers);
+      var AGENTIC_STEPS = JSON.parse(serializedSteps);
+
+      var currency = 'AUD';
+      var tierId = 'pro';
+      var stepIdx = 0;
+
+      function formatLocalMoney(usd, decimals) {
+        var c = CURRENCIES[currency] || CURRENCIES.AUD;
+        var val = usd * c.rate;
+        return c.symbol + (decimals === 0 ? Math.round(val).toString() : val.toFixed(decimals));
+      }
+
+      function renderBylined() {
+        var tier = BYLINED_TIERS[tierId] || BYLINED_TIERS.pro;
+        var curr = CURRENCIES[currency] || CURRENCIES.AUD;
+
+        document.querySelectorAll('.curr-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-currency') === currency;
+          btn.className = active
+            ? 'curr-btn badge-orange rounded-lg px-2.5 py-1.5 font-mono text-xs font-semibold transition'
+            : 'curr-btn rounded-lg px-2.5 py-1.5 font-mono text-xs font-medium text-muted hover:text-ink transition';
+        });
+
+        document.querySelectorAll('.tier-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-tier') === tierId;
+          btn.className = active
+            ? 'tier-btn btn-primary-orange rounded-lg px-3 py-1.5 text-xs font-semibold transition'
+            : 'tier-btn rounded-lg px-3 py-1.5 text-xs font-medium text-muted hover:text-ink transition';
+        });
+
+        var priceDisplay = formatLocalMoney(tier.monthlyUsd, 0) + ' / month';
+        var overageLine =
+          tier.monthlyUsd === 0
+            ? 'Cloud APIs disabled on Free; zero usage or data overages.'
+            : 'Usage above included pool: ' +
+              formatLocalMoney(tier.overageUsdPerMin, 2) +
+              '/min transcription, +300 min pack ' +
+              formatLocalMoney(tier.topupUsd, 0) +
+              ', or attach BYOK keys. Metered voice synthesis, LLM tokens, and media hosting billed transparently by usage.';
+
+        var card = document.getElementById('bylined-tier-card');
+        if (!card) return;
+        card.innerHTML =
+          '<div class="space-y-3">' +
+          '<div class="flex items-center justify-between gap-2"><span class="font-semibold text-ink">' + tier.name + '</span><span class="badge-cyan rounded-md px-2 py-0.5 font-mono text-[11px] font-semibold">' + tier.badge + '</span></div>' +
+          '<div><div class="flex flex-wrap items-baseline gap-2"><span class="text-2xl font-bold text-ink">' + priceDisplay + '</span><span class="font-mono text-xs font-semibold text-brand-orange">' + tier.usageTag + '</span></div>' +
+          '<div class="mt-0.5 text-[11px] text-muted">' + curr.code + ' display (' + curr.taxNote + '; ' + (tier.monthlyUsd > 0 ? 'base US$' + tier.monthlyUsd + '/mo' : 'no card required') + ')</div></div>' +
+          '<p class="text-xs leading-relaxed text-body">' + tier.summary + '</p>' +
+          '<ul class="space-y-2 pt-2 border-t" style="border-color: var(--border-subtle);">' +
+          tier.features.map(function (f) {
+            return '<li class="flex items-start gap-2 text-xs text-body"><span class="mt-1 h-1.5 w-1.5 rounded-full bg-[#F6A453] shrink-0"></span><span>' + f + '</span></li>';
+          }).join('') +
+          '</ul>' +
+          '<div class="badge-orange rounded-lg p-2.5 text-[11px] leading-relaxed text-ink">' + overageLine + '</div>' +
+          '</div>';
+      }
+
+      function renderSteps() {
+        var bar = document.getElementById('agentic-steps-bar');
+        if (!bar) return;
+        bar.innerHTML = AGENTIC_STEPS.map(function (s, i) {
+          var active = i === stepIdx;
+          return (
+            '<button type="button" data-step="' + i + '" class="agentic-step-btn rounded-xl p-3 text-left transition ' + (active ? 'badge-cyan' : 'subtle-box hover:opacity-90') + '">' +
+            '<div class="font-mono text-[11px] ' + (active ? 'font-semibold' : 'text-muted') + '">' + s.role + '</div>' +
+            '<div class="mt-0.5 text-sm font-bold text-ink">' + s.title + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        bar.querySelectorAll('.agentic-step-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            stepIdx = Number(btn.getAttribute('data-step'));
+            renderSteps();
+          });
+        });
+
+        var current = AGENTIC_STEPS[stepIdx] || AGENTIC_STEPS[0];
+        document.getElementById('agentic-step-detail').innerHTML =
+          '<div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center border-b pb-3" style="border-color: var(--border-subtle);">' +
+          '<code class="font-mono text-sm font-semibold text-brand-orange">$ ' + current.cmd + '</code>' +
+          '<span class="badge-cyan rounded-md px-2.5 py-1 font-mono text-xs">Output: ' + current.artifact + '</span>' +
+          '</div>' +
+          '<p class="mt-3 text-sm leading-relaxed text-body">' + current.desc + '</p>';
+      }
+
+      document.querySelectorAll('.curr-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currency = btn.getAttribute('data-currency');
+          renderBylined();
+        });
+      });
+
+      document.querySelectorAll('.tier-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tierId = btn.getAttribute('data-tier');
+          renderBylined();
+        });
+      });
+
+      renderBylined();
+      renderSteps();
+    })();
+  </script>
+</BaseLayout>

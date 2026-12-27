@@ -1,42 +1,27 @@
-# www.secnix.com
+# Secnix Systems (`secnix-www`)
 
-This is configuration used to model, develop and replicate errors for
-www.secnix.com.
+Public website for **Secnix Systems Limited** (Registered in England and Wales No. 07320100, VAT No. 156814004), built with Astro 5, Tailwind CSS v4, and Cloudflare Workers.
 
-## Install
+## Features
+- **Public Routes:** Overview (`/`), Distributed Systems Roadmap (`/roadmap`), Platforms (`/platforms`), and Engineering Notes (`/notes`).
+- **Light & Dark Mode with Safari 27.3 Fix:** Implements `color-scheme: only light`, pre-paint `<meta name="color-scheme">` sync, `<meta name="darkreader-lock" />`, and `pageshow` bfcache synchronization.
+- **Local Currency & Tax Transparency:** Client-side `AUD / GBP / USD / EUR` display for Secnix Bylined with explicit usage fees and UK VAT / EU VAT / AU GST notices.
+- **Edge Contact API:** `POST /api/contact` runs on Cloudflare Workers and supports Resend delivery via Worker secrets.
 
-You need to install Virtualbox with the extension pack, vagrant and the
-vagrant-reload plugin. 
+## Local Development
 
-`vagrant plugin install vagrant-reload`
-
-## Use
-
-In order to use this repo, please change directories to either the directory
-`secnix-box` or `secnix-boxboot` and issue the `vagrant up` command. 
-
-```
-$ cd ~/repo/secnix-www/secnix-box
-$ vagrant up
-...
-$ vagrant ssh
-[vagrant@centos7-vbox ~]$
+```bash
+npm install
+npm run dev
 ```
 
-## Environment
+## Preview & Deploy on Cloudflare Workers
 
-At this point, you have a fully functioning system with all prerequisites
-installed. The directory in the box `/vagrant` contains all the contents
-in this repository. Therefore, anything changed in this repository in the box
-will stay resident on the host computer. You can then use your host computer
-to maintain this Git repository.
+```bash
+npm run preview
+npm run deploy
+```
 
-## Ansible
-
-The `ansible` directory contains all the playbooks and automated definitions to
-build and deploy the entire environment. 
-
-## Site
-
-The `site` directory contains all the static content and other custom code used
-within the site. 
+Optional Worker secrets (store in `.dev.vars` locally or via `wrangler secret put`):
+- `RESEND_API_KEY`
+- `CONTACT_TO_EMAIL`

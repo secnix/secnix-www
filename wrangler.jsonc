@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "secnix-www",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./dist/_worker.js/index.js",
+  "workers_dev": false,
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist"
+  },
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    { "pattern": "secnix.com", "custom_domain": true },
+    { "pattern": "www.secnix.com", "custom_domain": true }
+  ],
+  "vars": {
+    "SITE_NAME": "Secnix Systems",
+    "COMPANY_NUMBER": "07320100",
+    "VAT_NUMBER": "156814004",
+    "CONTACT_TO_EMAIL": "info@secnix.com"
+  }
+}

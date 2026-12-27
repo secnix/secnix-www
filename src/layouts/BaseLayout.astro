@@ -1,0 +1,342 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  activePath?: '/' | '/roadmap' | '/platforms' | '/notes';
+}
+
+const {
+  title,
+  description = 'Secnix Systems -- Resilient distributed systems, Secnix Bylined, and open-source AI engineering governance.',
+  activePath = '/',
+} = Astro.props;
+
+const navLinks: Array<{ href: '/' | '/roadmap' | '/platforms' | '/notes'; label: string }> = [
+  { href: '/', label: 'Overview' },
+  { href: '/roadmap', label: 'Systems Roadmap' },
+  { href: '/platforms', label: 'Platforms' },
+  { href: '/notes', label: 'Engineering Notes' },
+];
+---
+<!doctype html>
+<html lang="en" class="dark scroll-smooth" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" id="metaColorScheme" content="dark" />
+    <meta name="darkreader-lock" />
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#f6a453" />
+    <title>{title}</title>
+    <script is:inline>
+      (function () {
+        try {
+          var saved = localStorage.getItem('secnix-theme');
+          if (saved === 'light' || saved === 'dark') {
+            var scheme = saved === 'light' ? 'only light' : 'dark';
+            document.documentElement.setAttribute('data-theme', saved);
+            document.documentElement.classList.toggle('dark', saved === 'dark');
+            document.documentElement.style.colorScheme = scheme;
+            var meta = document.getElementById('metaColorScheme');
+            if (meta) meta.setAttribute('content', scheme);
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen antialiased">
+    <header class="site-header sticky top-0 z-40 backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
+        <a href="/" class="flex items-center gap-3 text-left group">
+          <span class="inline-flex items-center rounded-lg bg-[#0B1220] px-2.5 py-1.5 border border-slate-700/70">
+            <img
+              src="/images/secnix-logo.svg"
+              alt="Secnix Systems logo"
+              class="h-6 w-auto max-w-[116px] object-contain"
+            />
+          </span>
+          <div class="hidden sm:block">
+            <div class="text-xs font-semibold tracking-wider text-ink uppercase">Secnix Systems</div>
+            <div class="text-[11px] text-muted">Distributed Systems &amp; Governed AI</div>
+          </div>
+        </a>
+
+        <nav class="hidden items-center gap-1 md:flex" aria-label="Primary navigation">
+          {navLinks.map((link) => {
+            const isActive = activePath === link.href;
+            return (
+              <a
+                href={link.href}
+                class={
+                  isActive
+                    ? 'badge-orange rounded-lg px-3 py-2 text-sm font-semibold transition'
+                    : 'rounded-lg px-3 py-2 text-sm font-medium text-body hover:text-ink transition'
+                }
+              >
+                {link.label}
+              </a>
+            );
+          })}
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition subtle-box text-ink hover:opacity-85"
+            aria-label="Toggle light and dark theme"
+          >
+            <span id="theme-toggle-label">Light</span>
+          </button>
+          <button
+            type="button"
+            id="open-contact-btn"
+            class="hidden sm:inline-flex items-center gap-1.5 rounded-lg btn-primary-orange px-3.5 py-2 text-sm font-semibold shadow-sm transition"
+          >
+            <span>Contact</span>
+          </button>
+          <button
+            type="button"
+            id="mobile-menu-toggle"
+            class="inline-flex items-center justify-center rounded-lg subtle-box px-2.5 py-2 text-xs font-semibold text-ink md:hidden"
+            aria-label="Toggle navigation menu"
+          >
+            Menu
+          </button>
+        </div>
+      </div>
+
+      <div id="mobile-menu" class="hidden border-t border-slate-800/30 px-4 py-3 md:hidden" style="background: var(--bg-panel);">
+        <div class="flex flex-col gap-1">
+          {navLinks.map((link) => {
+            const isActive = activePath === link.href;
+            return (
+              <a
+                href={link.href}
+                class={
+                  isActive
+                    ? 'badge-orange rounded-lg px-3 py-2 text-left text-sm font-semibold'
+                    : 'rounded-lg px-3 py-2 text-left text-sm font-medium text-body hover:text-ink'
+                }
+              >
+                {link.label}
+              </a>
+            );
+          })}
+          <button
+            type="button"
+            id="mobile-contact-btn"
+            class="mt-2 rounded-lg btn-primary-orange px-3 py-2 text-center text-sm font-semibold"
+          >
+            Contact Secnix
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 pb-20 pt-6 sm:px-6 lg:px-8">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-8 text-xs text-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3.5">
+          <img
+            src="/apple-touch-icon.png"
+            alt="Secnix emblem"
+            class="h-8 w-8 rounded-lg border border-slate-700/60 object-cover shrink-0"
+          />
+          <div class="space-y-0.5">
+            <div class="font-semibold text-ink">Secnix Systems Limited</div>
+            <div>Registered in England and Wales No. 07320100 | VAT No. 156814004 | 4 Vicarage Road, Teddington, Middlesex, TW11 8EZ</div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4">
+          <a href="mailto:info@secnix.com" class="font-mono hover:text-ink">info@secnix.com</a>
+          <span class="font-mono">@secnix</span>
+          <span>Copyright 2026 Secnix Systems Limited</span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Contact Modal -->
+    <div id="contact-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
+      <div class="glass-card w-full max-w-lg rounded-2xl p-6 space-y-5">
+        <div class="flex items-start justify-between">
+          <div>
+            <h2 id="contact-modal-title" class="text-xl font-bold text-ink">Start a Conversation</h2>
+            <p class="text-xs text-muted mt-1">Tell us about your distributed systems, platform goals, or product inquiry.</p>
+          </div>
+          <button type="button" id="close-contact-btn" class="rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:text-ink" aria-label="Close contact dialog">
+            Close
+          </button>
+        </div>
+
+        <form id="contact-form" class="space-y-4">
+          <div>
+            <label for="contact-name" class="block text-xs font-medium text-body mb-1">Name</label>
+            <input id="contact-name" type="text" required placeholder="Alex Morgan" class="subtle-box w-full rounded-lg px-3.5 py-2.5 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/50" />
+          </div>
+          <div>
+            <label for="contact-email" class="block text-xs font-medium text-body mb-1">Work Email</label>
+            <input id="contact-email" type="email" required placeholder="alex@company.com" class="subtle-box w-full rounded-lg px-3.5 py-2.5 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/50" />
+          </div>
+          <div>
+            <label for="contact-topic" class="block text-xs font-medium text-body mb-1">Area of Interest</label>
+            <select id="contact-topic" class="subtle-box w-full rounded-lg px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-orange-500/50">
+              <option value="bylined">Secnix Bylined (bylined.cloud)</option>
+              <option value="agentic-dev">agentic-dev &amp; AI Governance</option>
+              <option value="offshore">Project Offshore Control Plane</option>
+              <option value="advisory">Distributed Systems Architecture</option>
+            </select>
+          </div>
+          <div>
+            <label for="contact-message" class="block text-xs font-medium text-body mb-1">Project Context</label>
+            <textarea id="contact-message" rows="3" required placeholder="Tell us about your system, timeline, or goals..." class="subtle-box w-full rounded-lg px-3.5 py-2.5 text-sm text-ink placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/50"></textarea>
+          </div>
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="button" id="cancel-contact-btn" class="subtle-box rounded-lg px-4 py-2 text-sm font-medium text-body hover:text-ink">Cancel</button>
+            <button type="submit" id="submit-contact-btn" class="btn-primary-orange rounded-lg px-4 py-2 text-sm font-semibold">Send Message</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 rounded-xl glass-card px-4 py-3 text-sm font-medium text-ink shadow-xl" style="border-color: var(--accent-orange-border);">
+      <span id="toast-message"></span>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var toastTimer = null;
+
+        function showToast(msg) {
+          var toast = document.getElementById('toast');
+          var toastMsg = document.getElementById('toast-message');
+          if (!toast || !toastMsg) return;
+          toastMsg.textContent = msg;
+          toast.classList.remove('hidden');
+          toast.classList.add('flex');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.add('hidden');
+            toast.classList.remove('flex');
+          }, 3200);
+        }
+
+        function applyTheme(theme) {
+          var next = theme === 'light' ? 'light' : 'dark';
+          var scheme = next === 'light' ? 'only light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          document.documentElement.classList.toggle('dark', next === 'dark');
+          document.documentElement.style.colorScheme = scheme;
+          var meta = document.getElementById('metaColorScheme');
+          if (meta) meta.setAttribute('content', scheme);
+          try {
+            localStorage.setItem('secnix-theme', next);
+          } catch (e) {}
+          var label = document.getElementById('theme-toggle-label');
+          if (label) label.textContent = next === 'dark' ? 'Light' : 'Dark';
+        }
+
+        var currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+        applyTheme(currentTheme);
+
+        var themeBtn = document.getElementById('theme-toggle-btn');
+        if (themeBtn) {
+          themeBtn.addEventListener('click', function () {
+            var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+            applyTheme(cur === 'dark' ? 'light' : 'dark');
+          });
+        }
+
+        window.addEventListener('pageshow', function () {
+          try {
+            var saved = localStorage.getItem('secnix-theme');
+            if (saved === 'light' || saved === 'dark') applyTheme(saved);
+          } catch (e) {}
+        });
+
+        var menuToggle = document.getElementById('mobile-menu-toggle');
+        var mobileMenu = document.getElementById('mobile-menu');
+        if (menuToggle && mobileMenu) {
+          menuToggle.addEventListener('click', function () {
+            mobileMenu.classList.toggle('hidden');
+          });
+        }
+
+        var modal = document.getElementById('contact-modal');
+        function openModal() {
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        }
+        function closeModal() {
+          if (!modal) return;
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+
+        var openBtn = document.getElementById('open-contact-btn');
+        var mobileOpenBtn = document.getElementById('mobile-contact-btn');
+        var closeBtn = document.getElementById('close-contact-btn');
+        var cancelBtn = document.getElementById('cancel-contact-btn');
+        if (openBtn) openBtn.addEventListener('click', openModal);
+        if (mobileOpenBtn) {
+          mobileOpenBtn.addEventListener('click', function () {
+            if (mobileMenu) mobileMenu.classList.add('hidden');
+            openModal();
+          });
+        }
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+        if (modal) {
+          modal.addEventListener('click', function (e) {
+            if (e.target === modal) closeModal();
+          });
+        }
+
+        var form = document.getElementById('contact-form');
+        if (form) {
+          form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var submitBtn = document.getElementById('submit-contact-btn');
+            var payload = {
+              name: document.getElementById('contact-name').value.trim(),
+              email: document.getElementById('contact-email').value.trim(),
+              topic: document.getElementById('contact-topic').value,
+              message: document.getElementById('contact-message').value.trim(),
+            };
+            if (submitBtn) submitBtn.disabled = true;
+            fetch('/api/contact', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            })
+              .then(function (r) { return r.json(); })
+              .then(function (res) {
+                if (res && res.ok) {
+                  closeModal();
+                  form.reset();
+                  showToast('Thanks ' + payload.name + ' -- your message has been received.');
+                } else {
+                  showToast((res && res.error) || 'Could not send message right now.');
+                }
+              })
+              .catch(function () {
+                showToast('Network error sending message.');
+              })
+              .finally(function () {
+                if (submitBtn) submitBtn.disabled = false;
+              });
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

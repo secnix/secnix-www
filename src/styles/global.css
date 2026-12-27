@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-base: #060a12;
+  --bg-header: rgba(6, 10, 18, 0.92);
+  --bg-panel: #0c1322;
+  --bg-card: rgba(12, 19, 34, 0.88);
+  --bg-card-active: rgba(17, 27, 46, 0.96);
+  --bg-subtle: rgba(6, 10, 18, 0.72);
+  --border-subtle: rgba(148, 163, 184, 0.16);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-orange: #f6a453;
+  --accent-orange-bg: rgba(246, 164, 83, 0.14);
+  --accent-orange-border: rgba(246, 164, 83, 0.45);
+  --accent-cyan: #4fbce6;
+  --accent-cyan-bg: rgba(79, 188, 230, 0.13);
+  --accent-cyan-border: rgba(79, 188, 230, 0.42);
+  --grid-line: rgba(79, 188, 230, 0.06);
+}
+
+:root[data-theme="light"] {
+  color-scheme: only light;
+  --bg-base: #f5f7fa;
+  --bg-header: rgba(255, 255, 255, 0.92);
+  --bg-panel: #ffffff;
+  --bg-card: rgba(255, 255, 255, 0.96);
+  --bg-card-active: #fff7ed;
+  --bg-subtle: #f1f5f9;
+  --border-subtle: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --accent-orange: #ea580c;
+  --accent-orange-bg: rgba(234, 88, 12, 0.1);
+  --accent-orange-border: rgba(234, 88, 12, 0.4);
+  --accent-cyan: #0284c7;
+  --accent-cyan-bg: rgba(2, 132, 199, 0.1);
+  --accent-cyan-border: rgba(2, 132, 199, 0.35);
+  --grid-line: rgba(15, 23, 42, 0.05);
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-secondary);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+}
+
+.site-header {
+  background-color: var(--bg-header);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.site-footer {
+  background-color: var(--bg-panel);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.glass-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(12px);
+}
+
+.glass-card-active {
+  background: var(--bg-card-active);
+  border: 1px solid var(--accent-orange-border);
+  box-shadow: 0 0 0 1px var(--accent-orange-border), 0 14px 32px -18px rgba(234, 88, 12, 0.35);
+}
+
+.subtle-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.text-ink {
+  color: var(--text-primary);
+}
+.text-body {
+  color: var(--text-secondary);
+}
+.text-muted {
+  color: var(--text-muted);
+}
+.text-brand-orange {
+  color: var(--accent-orange);
+}
+.text-brand-cyan {
+  color: var(--accent-cyan);
+}
+
+.badge-orange {
+  background: var(--accent-orange-bg);
+  border: 1px solid var(--accent-orange-border);
+  color: var(--accent-orange);
+}
+
+.badge-cyan {
+  background: var(--accent-cyan-bg);
+  border: 1px solid var(--accent-cyan-border);
+  color: var(--accent-cyan);
+}
+
+.btn-primary-orange {
+  background: linear-gradient(135deg, #ea580c 0%, #f97316 100%);
+  color: #ffffff;
+}
+.btn-primary-orange:hover {
+  filter: brightness(1.08);
+}

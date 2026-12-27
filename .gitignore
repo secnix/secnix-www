@@ -1,2 +1,15 @@
-.vagrant
-site/wordpress/*
+# Build output
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Cloudflare / Wrangler local state & secrets
+.wrangler/
+.dev.vars
+.env
+.env.*
+
+# OS
+.DS_Store

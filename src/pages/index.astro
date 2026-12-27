@@ -1,0 +1,183 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Secnix Systems -- Distributed Systems & Governed AI" activePath="/">
+  <div class="space-y-12">
+    <!-- Hero Banner -->
+    <section class="relative overflow-hidden rounded-2xl border border-slate-800 bg-[#080E1A] text-slate-100" style="color-scheme: dark;">
+      <img
+        src="/images/hero-mesh.jpg"
+        alt="Global distributed network mesh connecting regional nodes"
+        class="absolute inset-0 h-full w-full object-cover opacity-40"
+      />
+      <div class="absolute inset-0 bg-gradient-to-r from-[#060A12] via-[#060A12]/90 to-[#060A12]/50"></div>
+      <div class="relative z-10 grid gap-8 p-6 sm:p-10 lg:grid-cols-12 lg:p-12">
+        <div class="space-y-6 lg:col-span-8">
+          <div class="inline-flex items-center gap-2 rounded-full border border-[#F6A453]/40 bg-[#F6A453]/10 px-3 py-1 text-xs font-medium text-[#F6A453]">
+            <span class="h-2 w-2 rounded-full bg-[#F6A453]"></span>
+            <span>Secnix Systems Limited -- Est. 2010, London &amp; Sydney</span>
+          </div>
+          <h1 class="text-3xl font-bold tracking-tight text-white sm:text-5xl lg:leading-[1.1]">
+            Resilient distributed systems, built for the <span class="text-[#F6A453]">governed AI</span> era.
+          </h1>
+          <p class="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+            For sixteen years, Secnix Systems has architected mission-critical infrastructure across UK government, financial services, and global cloud platforms. Today we build voice-first publishing software, open-source AI engineering governance, and high-reliability distributed platforms.
+          </p>
+          <div class="flex flex-wrap gap-3 pt-1">
+            <a href="/roadmap" class="inline-flex items-center gap-2 rounded-lg btn-primary-orange px-5 py-2.5 text-sm font-semibold shadow-sm transition">
+              <span>Explore the Systems Roadmap</span>
+            </a>
+            <a href="/platforms" class="inline-flex items-center gap-2 rounded-lg border border-[#4FBCE6]/45 bg-[#4FBCE6]/10 px-5 py-2.5 text-sm font-semibold text-[#4FBCE6] transition hover:bg-[#4FBCE6]/20">
+              <span>Our Platforms</span>
+            </a>
+            <a href="/notes" class="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900/75 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-slate-500">
+              <span>Engineering Notes</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="flex flex-col justify-end lg:col-span-4">
+          <div class="rounded-xl border border-slate-700/70 bg-[#0C1322]/90 p-5 space-y-4 backdrop-blur-md">
+            <div class="flex items-center justify-between">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Track Record</div>
+              <img src="/apple-touch-icon.png" alt="Secnix emblem" class="h-7 w-7 rounded-md border border-slate-700" />
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <div class="text-2xl font-bold text-white">2010</div>
+                <div class="text-xs text-slate-400">Founded in England &amp; Wales (No. 07320100)</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-[#4FBCE6]">5 Eras</div>
+                <div class="text-xs text-slate-400">Bare metal to governed agentic systems</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-white">UK Gov</div>
+                <div class="text-xs text-slate-400">DfE, Home Office, DIT, and BEIS delivery</div>
+              </div>
+              <div>
+                <div class="text-2xl font-bold text-[#F6A453]">2026</div>
+                <div class="text-xs text-slate-400">Bylined, agentic-dev &amp; Project Offshore</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What Secnix Builds -->
+    <section class="space-y-4">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div>
+          <h2 class="text-2xl font-bold text-ink">What Secnix Builds</h2>
+          <p class="text-sm text-muted">Commercial publishing software, open-source engineering governance, and distributed systems architecture.</p>
+        </div>
+        <a href="/platforms" class="text-sm font-semibold text-brand-orange hover:underline">
+          View all platforms &amp; plans &rarr;
+        </a>
+      </div>
+
+      <div class="grid gap-5 md:grid-cols-3">
+        <article class="glass-card rounded-xl p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="badge-orange rounded-md px-2.5 py-1 text-xs font-semibold">Commercial Platform</span>
+              <span class="font-mono text-xs text-muted">bylined.cloud</span>
+            </div>
+            <h3 class="text-lg font-bold text-ink">Secnix Bylined</h3>
+            <p class="text-sm leading-relaxed text-body">
+              Voice-first AI publishing and turnkey multi-voice podcast production. Run privately on your own hardware for free, or opt into hosted cloud production with transparent usage pricing.
+            </p>
+          </div>
+          <a href="/platforms" class="text-sm font-semibold text-brand-orange hover:underline">
+            Explore plans &amp; workflows &rarr;
+          </a>
+        </article>
+
+        <article class="glass-card rounded-xl p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="badge-cyan rounded-md px-2.5 py-1 text-xs font-semibold">Open Source (Apache 2.0)</span>
+              <span class="font-mono text-xs text-muted">secnix/agentic-dev</span>
+            </div>
+            <h3 class="text-lg font-bold text-ink">agentic-dev</h3>
+            <p class="text-sm leading-relaxed text-body">
+              GitOps and AI governance CLI built to replace undisciplined "vibe coding". Enforces structured Stories, Runbooks, ADRs, User Journeys, Oracle Preflight retrieval, and a Parallel Governance Council.
+            </p>
+          </div>
+          <a href="/platforms" class="text-sm font-semibold text-brand-cyan hover:underline">
+            Walk through the CLI pipeline &rarr;
+          </a>
+        </article>
+
+        <article class="glass-card rounded-xl p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="badge-orange rounded-md px-2.5 py-1 text-xs font-semibold">Control Plane &amp; Advisory</span>
+              <span class="font-mono text-xs text-muted">Kubernetes + Cloud</span>
+            </div>
+            <h3 class="text-lg font-bold text-ink">Project Offshore &amp; Advisory</h3>
+            <p class="text-sm leading-relaxed text-body">
+              Kubernetes-native orchestration exposing <code class="text-brand-orange font-mono text-xs">agentic-dev</code> across Jira, Notion, GitHub Actions, and Google Jules, alongside senior distributed systems architecture.
+            </p>
+          </div>
+          <a href="/roadmap" class="text-sm font-semibold text-brand-orange hover:underline">
+            Read the 16-year architecture arc &rarr;
+          </a>
+        </article>
+      </div>
+    </section>
+
+    <!-- How Secnix Engineers -->
+    <section class="glass-card rounded-xl p-6 sm:p-8 space-y-5">
+      <div class="space-y-1">
+        <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Operating Principles</div>
+        <h2 class="text-xl font-bold text-ink">How Secnix Engineers</h2>
+      </div>
+      <div class="grid gap-4 md:grid-cols-3">
+        <div class="subtle-box rounded-xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-ink">Zero-Tracker, Local-First Software</h3>
+          <p class="text-xs leading-relaxed text-body">No ad pixels, no third-party tracking bloat, and local-first execution wherever your hardware supports it -- with transparent local-currency usage pricing only when you opt into hosted cloud compute.</p>
+        </div>
+        <div class="subtle-box rounded-xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-ink">Governed Engineering Over Hype</h3>
+          <p class="text-xs leading-relaxed text-body">Every system is backed by written ADRs, step-by-step operational runbooks, secret-less OIDC federation, and automated multi-role governance gates rather than ad-hoc prompting.</p>
+        </div>
+        <div class="subtle-box rounded-xl p-5 space-y-2">
+          <h3 class="text-sm font-bold text-ink">Proven Public &amp; Enterprise Pedigree</h3>
+          <p class="text-xs leading-relaxed text-body">Sixteen years of production delivery across UK government departments (DfE, Home Office, DIT, BEIS), OpenShift Commons London leadership, and global financial and cloud platforms.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Engineering Notes Teaser -->
+    <section class="glass-card rounded-xl p-6 sm:p-8">
+      <div class="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-center" style="border-color: var(--border-subtle);">
+        <div>
+          <h2 class="text-xl font-bold text-ink">From the Engineering Desk</h2>
+          <p class="text-sm text-muted">Field notes spanning OpenShift Commons, container-native observability, and governed AI engineering.</p>
+        </div>
+        <a href="/notes" class="badge-cyan rounded-full px-3.5 py-1.5 text-xs font-semibold hover:opacity-85 transition">
+          Browse all notes
+        </a>
+      </div>
+      <div class="mt-5 grid gap-4 md:grid-cols-3">
+        <article class="rounded-lg p-4 space-y-2 badge-orange">
+          <div class="font-mono text-[11px] font-semibold">2026 / AI Governance</div>
+          <h3 class="text-sm font-semibold text-ink">Engineering Discipline in the Age of AI</h3>
+          <p class="text-xs leading-relaxed text-body">Why ADRs, step-by-step Runbooks, and multi-role preflight councils end context rot and regressions.</p>
+        </article>
+        <article class="subtle-box rounded-lg p-4 space-y-2">
+          <div class="font-mono text-[11px] text-muted">2018-10 / Distributed Systems</div>
+          <h3 class="text-sm font-semibold text-ink">Distributed Containerised Infrastructure</h3>
+          <p class="text-xs leading-relaxed text-muted">Combining RHEL, OpenShift, Apigee, and DataStax Cassandra for programmatic platform delivery.</p>
+        </article>
+        <article class="subtle-box rounded-lg p-4 space-y-2">
+          <div class="font-mono text-[11px] text-muted">2018-03 / Observability</div>
+          <h3 class="text-sm font-semibold text-ink">12-Factor Apps in OpenShift &amp; Container Monitoring</h3>
+          <p class="text-xs leading-relaxed text-muted">Peeling the observability onion inside enterprise Kubernetes clusters and public sector platforms.</p>
+        </article>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

@@ -1,0 +1,170 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { DISTRIBUTED_SYSTEMS_ROADMAP } from '../data/roadmap';
+
+const serializedEras = JSON.stringify(DISTRIBUTED_SYSTEMS_ROADMAP);
+---
+<BaseLayout title="Distributed Systems Roadmap -- Secnix Systems" activePath="/roadmap">
+  <div class="space-y-8">
+    <div class="space-y-2">
+      <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Architecture Timeline (2010 -- 2026+)</div>
+      <h1 class="text-3xl font-bold text-ink sm:text-4xl">How Distributed Systems Evolved -- And Secnix's Role in Every Era</h1>
+      <p class="max-w-3xl text-sm leading-relaxed text-body sm:text-base">
+        Select an era below to inspect how compute, state, delivery, and operational governance shifted over sixteen years, alongside the production systems Secnix delivered in each chapter.
+      </p>
+    </div>
+
+    <div id="era-selector-grid" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"></div>
+
+    <div class="grid gap-6 lg:grid-cols-12">
+      <div id="era-detail-panel" class="glass-card rounded-2xl p-6 sm:p-8 lg:col-span-7 space-y-6"></div>
+      <div class="glass-card grid-bg rounded-2xl p-6 sm:p-8 lg:col-span-5 flex flex-col justify-between space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Era Architecture</div>
+            <h2 id="topology-title" class="text-lg font-bold text-ink">System Architecture Model</h2>
+          </div>
+          <span id="topology-badge" class="badge-cyan rounded-md px-2.5 py-1 font-mono text-xs font-semibold"></span>
+        </div>
+        <div id="topology-diagram" class="space-y-3 py-2"></div>
+        <div id="topology-footnote" class="subtle-box rounded-lg p-3.5 text-xs leading-relaxed text-muted"></div>
+      </div>
+    </div>
+
+    <div class="glass-card rounded-2xl p-6 space-y-5">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h2 class="text-xl font-bold text-ink">Cross-Era Architectural Shift Matrix</h2>
+          <p class="text-sm text-muted">Filter by architectural layer to trace how engineering primitives evolved.</p>
+        </div>
+        <div id="dimension-filters" class="flex flex-wrap gap-2">
+          <button type="button" data-dim="all" class="dim-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">All Layers</button>
+          <button type="button" data-dim="compute" class="dim-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Compute</button>
+          <button type="button" data-dim="state" class="dim-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Data &amp; State</button>
+          <button type="button" data-dim="delivery" class="dim-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Delivery</button>
+          <button type="button" data-dim="governance" class="dim-btn rounded-lg px-3 py-1.5 text-xs font-semibold transition">Governance</button>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm border-collapse">
+          <thead>
+            <tr class="border-b text-xs uppercase tracking-wider text-muted" style="border-color: var(--border-subtle);">
+              <th class="py-3 pr-4">Era</th>
+              <th class="py-3 px-4">Compute Model</th>
+              <th class="py-3 px-4">State &amp; Storage</th>
+              <th class="py-3 px-4">Delivery &amp; Ops</th>
+              <th class="py-3 pl-4">Secnix Proof Point</th>
+            </tr>
+          </thead>
+          <tbody id="matrix-tbody" class="divide-y text-body" style="border-color: var(--border-subtle);"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ serializedEras }}>
+    (function () {
+      var ERAS = JSON.parse(serializedEras);
+      var selectedEraId = 'era-5';
+      var roadmapDimension = 'all';
+
+      function renderMatrix() {
+        document.querySelectorAll('.dim-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-dim') === roadmapDimension;
+          btn.className = active
+            ? 'dim-btn btn-primary-orange rounded-lg px-3 py-1.5 text-xs font-semibold transition'
+            : 'dim-btn subtle-box rounded-lg px-3 py-1.5 text-xs font-medium text-body hover:text-ink transition';
+        });
+
+        var tbody = document.getElementById('matrix-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = ERAS.map(function (era) {
+          var isSelected = era.id === selectedEraId;
+          function dimCell(key, val) {
+            var highlight = roadmapDimension === key ? 'text-ink font-semibold badge-cyan rounded' : (roadmapDimension === 'all' ? '' : 'opacity-40');
+            return '<td class="py-3.5 px-4 text-xs sm:text-sm ' + highlight + '">' + val + '</td>';
+          }
+          return (
+            '<tr class="' + (isSelected ? 'badge-orange' : '') + ' transition">' +
+            '<td class="py-3.5 pr-4 whitespace-nowrap"><div class="font-mono text-xs text-brand-orange font-semibold">' + era.years + '</div><div class="font-semibold text-ink text-xs sm:text-sm">' + era.shortTitle + '</div></td>' +
+            dimCell('compute', era.matrix.compute) +
+            dimCell('state', era.matrix.state) +
+            dimCell('delivery', era.matrix.delivery) +
+            dimCell('governance', era.matrix.governance) +
+            '</tr>'
+          );
+        }).join('');
+      }
+
+      function renderRoadmap() {
+        var grid = document.getElementById('era-selector-grid');
+        if (!grid) return;
+        grid.innerHTML = ERAS.map(function (era, idx) {
+          var active = era.id === selectedEraId;
+          return (
+            '<button type="button" data-era="' + era.id + '" class="era-btn text-left rounded-xl p-4 transition ' + (active ? 'glass-card-active' : 'glass-card hover:opacity-90') + '">' +
+            '<div class="flex items-center justify-between mb-1.5">' +
+            '<span class="font-mono text-xs ' + (active ? 'text-brand-orange font-semibold' : 'text-muted') + '">' + era.years + '</span>' +
+            '<span class="font-mono text-[11px] rounded px-1.5 py-0.5 ' + (active ? 'badge-orange' : 'subtle-box text-muted') + '">0' + (idx + 1) + '</span>' +
+            '</div>' +
+            '<div class="text-sm font-bold text-ink">' + era.shortTitle + '</div>' +
+            '</button>'
+          );
+        }).join('');
+
+        grid.querySelectorAll('.era-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            selectedEraId = btn.getAttribute('data-era');
+            renderRoadmap();
+          });
+        });
+
+        var era = ERAS.find(function (e) { return e.id === selectedEraId; }) || ERAS[4];
+        var detail = document.getElementById('era-detail-panel');
+        detail.innerHTML =
+          '<div class="flex flex-wrap items-center justify-between gap-2 border-b pb-4" style="border-color: var(--border-subtle);">' +
+          '<div><span class="font-mono text-xs font-semibold text-brand-orange">' + era.years + '</span><h2 class="text-2xl font-bold text-ink mt-0.5">' + era.paradigm + '</h2></div></div>' +
+          '<div class="space-y-4">' +
+          '<div><div class="text-xs font-semibold uppercase tracking-wider text-muted mb-1">Industry Shift</div><p class="text-sm leading-relaxed text-body">' + era.summary + '</p></div>' +
+          '<div class="badge-orange rounded-xl p-4"><div class="text-xs font-semibold uppercase tracking-wider mb-1">Secnix\'s Role</div><p class="text-sm leading-relaxed text-ink">' + era.secnixRole + '</p></div>' +
+          '<div><div class="text-xs font-semibold uppercase tracking-wider text-muted mb-2">Verified Milestones</div><ul class="space-y-2">' +
+          era.milestones.map(function (m) {
+            return '<li class="flex items-start gap-2.5 text-sm text-body"><span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#F6A453] shrink-0"></span><span>' + m + '</span></li>';
+          }).join('') +
+          '</ul></div>' +
+          '<div class="flex flex-wrap gap-2 pt-1">' +
+          era.stack.map(function (t) {
+            return '<span class="subtle-box rounded-md px-2.5 py-1 font-mono text-xs text-ink">' + t + '</span>';
+          }).join('') +
+          '</div></div>';
+
+        document.getElementById('topology-title').textContent = era.shortTitle + ' Topology';
+        document.getElementById('topology-badge').textContent = era.topology.badge;
+        document.getElementById('topology-footnote').textContent = era.topology.footnote;
+
+        var accentClass = { orange: 'badge-orange', cyan: 'badge-cyan', slate: 'subtle-box text-muted' };
+        document.getElementById('topology-diagram').innerHTML = era.topology.nodes.map(function (node, i) {
+          return (
+            '<div class="rounded-xl p-4 ' + (accentClass[node.accent] || accentClass.slate) + '">' +
+            '<div class="flex items-center justify-between"><span class="font-mono text-[11px] uppercase tracking-wider font-semibold">' + node.tier + '</span><span class="h-2 w-2 rounded-full bg-current"></span></div>' +
+            '<div class="mt-1 text-sm font-bold text-ink">' + node.label + '</div>' +
+            '<div class="mt-0.5 text-xs text-body">' + node.detail + '</div>' +
+            '</div>' +
+            (i < era.topology.nodes.length - 1 ? '<div class="flex justify-center"><div class="h-4 w-px bg-slate-500/50"></div></div>' : '')
+          );
+        }).join('');
+
+        renderMatrix();
+      }
+
+      document.querySelectorAll('.dim-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          roadmapDimension = btn.getAttribute('data-dim');
+          renderMatrix();
+        });
+      });
+
+      renderRoadmap();
+    })();
+  </script>
+</BaseLayout>
