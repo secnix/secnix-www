@@ -1,0 +1,114 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const allNotes = (await getCollection('notes')).sort((a, b) =>
+    b.data.pubDate.localeCompare(a.data.pubDate)
+  );
+  return allNotes.map((entry, idx) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      prev: idx < allNotes.length - 1 ? allNotes[idx + 1] : null,
+      next: idx > 0 ? allNotes[idx - 1] : null,
+    },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+const { Content } = await render(entry);
+---
+<BaseLayout
+  title={`${entry.data.title} -- Secnix Systems`}
+  description={entry.data.description}
+  activePath="/notes"
+>
+  <article class="mx-auto max-w-3xl space-y-8">
+    <div class="space-y-4">
+      <a
+        href="/notes/"
+        class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-brand-cyan hover:text-brand-orange transition"
+      >
+        &larr; Back to Engineering Notes
+      </a>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class={`${entry.data.cat === 'ai' ? 'badge-orange' : 'badge-cyan'} rounded-md px-2.5 py-0.5 text-xs font-semibold`}>
+          {entry.data.tag}
+        </span>
+        {entry.data.archived && (
+          <span class="subtle-box rounded-md px-2.5 py-0.5 font-mono text-xs text-muted">
+            Engineering Titbits Archive
+          </span>
+        )}
+        <span class="font-mono text-xs text-muted">{entry.data.pubDate}</span>
+        <span class="text-xs text-muted">&middot;</span>
+        <span class="font-mono text-xs text-muted">{entry.data.readingTime}</span>
+      </div>
+
+      <h1 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl leading-tight">
+        {entry.data.title}
+      </h1>
+
+      <p class="text-base leading-relaxed text-body">
+        {entry.data.description}
+      </p>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-y border-slate-500/15 py-3 text-xs text-muted">
+        <div>
+          By <span class="font-semibold text-ink">{entry.data.author}</span> &middot; Secnix Engineering Desk
+        </div>
+        {entry.data.canonicalUrl && (
+          <a
+            href={entry.data.canonicalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-medium text-brand-cyan hover:text-brand-orange transition"
+          >
+            Original post on iwritecode.lol &rarr;
+          </a>
+        )}
+      </div>
+
+      {entry.data.archived && (
+        <div class="subtle-box rounded-xl px-4 py-3 text-xs leading-relaxed text-muted">
+          <strong class="text-ink">Archived Engineering Titbit ({entry.data.pubDate}):</strong> Preserved from the 2018--2019 Secnix Systems technical archive with original steps and diagrams intact for historical reference.
+        </div>
+      )}
+    </div>
+
+    <div class="glass-card rounded-2xl p-6 sm:p-10">
+      <div class="prose-editorial">
+        <Content />
+      </div>
+    </div>
+
+    <nav class="grid gap-4 sm:grid-cols-2" aria-label="Adjacent notes">
+      {prev ? (
+        <a
+          href={`/notes/${prev.id}/`}
+          class="glass-card group rounded-xl p-5 space-y-1.5 transition hover:border-orange-500/50"
+        >
+          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">&larr; Older Note</div>
+          <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
+            {prev.data.title}
+          </div>
+        </a>
+      ) : (
+        <div></div>
+      )}
+      {next && (
+        <a
+          href={`/notes/${next.id}/`}
+          class="glass-card group rounded-xl p-5 space-y-1.5 text-left sm:text-right transition hover:border-orange-500/50"
+        >
+          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">Newer Note &rarr;</div>
+          <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
+            {next.data.title}
+          </div>
+        </a>
+      )}
+    </nav>
+  </article>
+</BaseLayout>

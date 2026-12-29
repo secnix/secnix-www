@@ -1,0 +1,99 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const allNotes = (await getCollection('notes')).sort((a, b) =>
+  b.data.pubDate.localeCompare(a.data.pubDate)
+);
+---
+<BaseLayout title="Engineering Notes -- Secnix Systems" activePath="/notes">
+  <div class="space-y-8">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div class="space-y-2">
+        <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Technical Archive &amp; Deep Dives</div>
+        <h1 class="text-3xl font-bold text-ink sm:text-4xl">Engineering Notes</h1>
+        <p class="max-w-2xl text-sm text-body sm:text-base">
+          Full deep dives from the Secnix engineering desk, spanning governed AI workflows, web platform quirks, serverless transitions, and archived 2018--2019 Engineering Titbits.
+        </p>
+      </div>
+      <div id="notes-filters" class="flex flex-wrap gap-2">
+        <button type="button" data-cat="all" class="note-filter-btn btn-primary-orange rounded-lg px-3 py-1.5 text-xs font-semibold transition">All ({allNotes.length})</button>
+        <button type="button" data-cat="ai" class="note-filter-btn subtle-box rounded-lg px-3 py-1.5 text-xs font-medium text-body hover:text-ink transition">Governed AI</button>
+        <button type="button" data-cat="systems" class="note-filter-btn subtle-box rounded-lg px-3 py-1.5 text-xs font-medium text-body hover:text-ink transition">Distributed Systems</button>
+        <button type="button" data-cat="web" class="note-filter-btn subtle-box rounded-lg px-3 py-1.5 text-xs font-medium text-body hover:text-ink transition">Web &amp; Edge</button>
+      </div>
+    </div>
+
+    <div id="notes-grid" class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {allNotes.map((note) => (
+        <a
+          href={`/notes/${note.id}/`}
+          data-cat={note.data.cat}
+          class="note-card glass-card group rounded-xl p-6 flex flex-col justify-between space-y-5 transition hover:border-orange-500/50 hover:-translate-y-0.5"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class={`${note.data.cat === 'ai' ? 'badge-orange' : 'badge-cyan'} rounded-md px-2 py-0.5 text-[11px] font-semibold`}>
+                  {note.data.tag}
+                </span>
+                {note.data.archived && (
+                  <span class="subtle-box rounded-md px-2 py-0.5 font-mono text-[10px] text-muted">
+                    Archive
+                  </span>
+                )}
+              </div>
+              <span class="font-mono text-xs text-muted">{note.data.pubDate}</span>
+            </div>
+            <h2 class="text-base font-bold text-ink leading-snug group-hover:text-brand-orange transition">
+              {note.data.title}
+            </h2>
+            <p class="text-xs leading-relaxed text-body">
+              {note.data.description}
+            </p>
+          </div>
+
+          <div class="flex items-center justify-between border-t border-slate-500/15 pt-3 text-xs">
+            <span class="text-muted">
+              {note.data.author} &middot; {note.data.readingTime}
+            </span>
+            <span class="font-semibold text-brand-orange group-hover:translate-x-0.5 transition">
+              Read deep dive &rarr;
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+
+  <script is:inline>
+    (function () {
+      var activeCat = 'all';
+      var buttons = document.querySelectorAll('.note-filter-btn');
+      var cards = document.querySelectorAll('.note-card');
+
+      function applyFilter() {
+        buttons.forEach(function (btn) {
+          var active = btn.getAttribute('data-cat') === activeCat;
+          btn.className = active
+            ? 'note-filter-btn btn-primary-orange rounded-lg px-3 py-1.5 text-xs font-semibold transition'
+            : 'note-filter-btn subtle-box rounded-lg px-3 py-1.5 text-xs font-medium text-body hover:text-ink transition';
+        });
+
+        cards.forEach(function (card) {
+          var match = activeCat === 'all' || card.getAttribute('data-cat') === activeCat;
+          card.style.display = match ? '' : 'none';
+        });
+      }
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeCat = btn.getAttribute('data-cat') || 'all';
+          applyFilter();
+        });
+      });
+
+      applyFilter();
+    })();
+  </script>
+</BaseLayout>
