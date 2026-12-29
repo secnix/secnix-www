@@ -1,12 +1,21 @@
 /**
  * Secnix Bylined -- Official Zero-Dependency TypeScript / JavaScript SDK (@secnix/bylined-sdk).
  * Works natively in Node 20+, Cloudflare Workers, Deno, Bun, Astro, Next.js, Remix, and browsers.
+ *
+ * Security Model:
+ * - Content Delivery reads (`listPosts`, `getPost`, `getFeedUrl`) require a publication-scoped
+ *   Content Delivery Key (`contentKey: 'bnl_pub_...'`), cryptographically bound to one
+ *   `(org_id, publication_id)` on the server.
+ * - Publishing & Studio writes (`publishDispatch`, `createContentKey`, etc.) require a Studio
+ *   API Key (`apiKey: 'bnl_live_...'`) with org RBAC enforcement.
  */
 
 export interface BylinedClientOptions {
   baseUrl?: string;
+  /** Read-only Content Delivery Key (`bnl_pub_...`) scoped to one organization and publication. */
+  contentKey?: string;
+  /** Programmatic Studio API Key (`bnl_live_...`) for publishing, key management, and AI endpoints. */
   apiKey?: string;
-  orgId?: string;
   fetchImpl?: typeof fetch;
 }
 
@@ -20,6 +29,7 @@ export interface BylinedApiResponse<T> {
 export interface BylinedPost {
   id: string;
   orgId: string;
+  publicationId: string;
   slug: string;
   title: string;
   subtitle: string;
@@ -35,7 +45,6 @@ export interface BylinedPost {
 }
 
 export interface ListPostsOptions {
-  orgId?: string;
   tag?: string;
   limit?: number;
   offset?: number;
@@ -43,7 +52,8 @@ export interface ListPostsOptions {
 }
 
 export interface ListPostsResponse {
-  orgId: string | null;
+  orgId: string;
+  publicationId: string;
   count: number;
   limit: number;
   offset: number;
@@ -108,14 +118,14 @@ export async function verifyBylinedWebhookSignature(opts: {
 }
 
 export class BylinedClient {
+  private readonly contentKey?: string;
   private readonly apiKey?: string;
-  private readonly defaultOrgId?: string;
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
 
   constructor(opts: BylinedClientOptions = {}) {
-    this.apiKey = opts.apiKey;
-    this.defaultOrgId = opts.orgId;
+    this.contentKey = opts.contentKey?.trim() || undefined;
+    this.apiKey = opts.apiKey?.trim() || undefined;
     this.baseUrl = (opts.baseUrl || `https://${DEFAULT_HOST}`).replace(/\/+$/, '');
     this.fetchImpl = opts.fetchImpl ?? fetch;
   }
@@ -123,25 +133,33 @@ export class BylinedClient {
   private async request<T>(
     method: 'GET' | 'POST' | 'DELETE',
     path: string,
-    body?: unknown,
-    requireAuth = false
+    opts: { body?: unknown; authMode?: 'none' | 'content' | 'api' } = {}
   ): Promise<BylinedApiResponse<T>> {
-    if (requireAuth && !this.apiKey) {
-      throw new Error('This Bylined API operation requires an apiKey (bnl_live_...).');
-    }
-
+    const authMode = opts.authMode ?? 'none';
     const headers: Record<string, string> = {};
-    if (this.apiKey) {
+
+    if (authMode === 'content') {
+      if (!this.contentKey) {
+        throw new Error(
+          'This Bylined content read requires a publication-scoped contentKey (bnl_pub_...).'
+        );
+      }
+      headers.Authorization = `Bearer ${this.contentKey}`;
+    } else if (authMode === 'api') {
+      if (!this.apiKey) {
+        throw new Error('This Bylined API operation requires an apiKey (bnl_live_...).');
+      }
       headers.Authorization = `Bearer ${this.apiKey}`;
     }
-    if (body !== undefined) {
+
+    if (opts.body !== undefined) {
       headers['content-type'] = 'application/json';
     }
 
     const res = await this.fetchImpl(`${this.baseUrl}${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
 
     const parsed = (await res.json().catch(() => ({}))) as T & { error?: string };
@@ -164,36 +182,35 @@ export class BylinedClient {
     };
   }
 
-  /** Lists published articles from Bylined Headless Content Delivery. */
+  /** Lists published articles strictly for the publication bound to `contentKey`. */
   async listPosts(opts: ListPostsOptions = {}): Promise<ListPostsResponse> {
     const params = new URLSearchParams();
-    const orgId = opts.orgId ?? this.defaultOrgId;
-    if (orgId) params.set('org', orgId);
     if (opts.tag) params.set('tag', opts.tag);
     if (opts.limit !== undefined) params.set('limit', String(opts.limit));
     if (opts.offset !== undefined) params.set('offset', String(opts.offset));
     if (opts.format) params.set('format', opts.format);
 
     const qs = params.toString() ? `?${params.toString()}` : '';
-    const res = await this.request<ListPostsResponse>('GET', `/api/content/posts${qs}`);
+    const res = await this.request<ListPostsResponse>('GET', `/api/content/posts${qs}`, {
+      authMode: 'content',
+    });
     return res.data;
   }
 
-  /** Fetches a single published article by slug. Returns null on 404. */
+  /** Fetches a single published article by slug from the publication bound to `contentKey`. Returns null on 404. */
   async getPost(
     slug: string,
-    opts: { orgId?: string; format?: 'html' | 'markdown' | 'both' } = {}
+    opts: { format?: 'html' | 'markdown' | 'both' } = {}
   ): Promise<BylinedPost | null> {
     const params = new URLSearchParams();
-    const orgId = opts.orgId ?? this.defaultOrgId;
-    if (orgId) params.set('org', orgId);
     if (opts.format) params.set('format', opts.format);
 
     const qs = params.toString() ? `?${params.toString()}` : '';
     try {
       const res = await this.request<{ post: BylinedPost }>(
         'GET',
-        `/api/content/posts/${encodeURIComponent(slug)}${qs}`
+        `/api/content/posts/${encodeURIComponent(slug)}${qs}`,
+        { authMode: 'content' }
       );
       return res.data.post ?? null;
     } catch (err) {
@@ -204,11 +221,15 @@ export class BylinedClient {
     }
   }
 
-  /** Returns the RSS 2.0 feed URL for an organization's published articles. */
-  getFeedUrl(orgId?: string): string {
-    const resolvedOrg = orgId ?? this.defaultOrgId;
-    const qs = resolvedOrg ? `?org=${encodeURIComponent(resolvedOrg)}` : '';
-    return `${this.baseUrl}/api/content/feed.xml${qs}`;
+  /** Returns the authenticated RSS 2.0 feed URL for the publication bound to `contentKey`. */
+  getFeedUrl(opts: { title?: string; link?: string } = {}): string {
+    if (!this.contentKey) {
+      throw new Error('getFeedUrl() requires a publication-scoped contentKey (bnl_pub_...).');
+    }
+    const params = new URLSearchParams({ token: this.contentKey });
+    if (opts.title) params.set('title', opts.title);
+    if (opts.link) params.set('link', opts.link);
+    return `${this.baseUrl}/api/content/feed.xml?${params.toString()}`;
   }
 
   health() {
@@ -217,11 +238,37 @@ export class BylinedClient {
 
   getTokenBalance(currency?: string) {
     const qs = currency ? `?currency=${encodeURIComponent(currency)}` : '';
-    return this.request<Record<string, unknown>>('GET', `/api/tokens/balance${qs}`, undefined, true);
+    return this.request<Record<string, unknown>>('GET', `/api/tokens/balance${qs}`, {
+      authMode: 'api',
+    });
+  }
+
+  listContentKeys() {
+    return this.request<Record<string, unknown>>('GET', '/api/content/keys', { authMode: 'api' });
+  }
+
+  createContentKey(input: {
+    label: string;
+    publicationId: string;
+    allowedOrigins?: string[];
+  }) {
+    return this.request<Record<string, unknown>>('POST', '/api/content/keys', {
+      body: input,
+      authMode: 'api',
+    });
+  }
+
+  revokeContentKey(id: string) {
+    return this.request<Record<string, unknown>>(
+      'DELETE',
+      `/api/content/keys?id=${encodeURIComponent(id)}`,
+      { authMode: 'api' }
+    );
   }
 
   publishDispatch(input: {
     provider?: 'bylined_blog' | 'github_repo' | 'ghost' | 'wordpress' | 'hashnode' | 'devto' | 'medium' | 'webhook';
+    publicationId?: string;
     connectionId?: string;
     title: string;
     slug?: string;
@@ -230,7 +277,10 @@ export class BylinedClient {
     markdown: string;
     publishStatus?: 'draft' | 'published';
   }) {
-    return this.request<Record<string, unknown>>('POST', '/api/publish/dispatch', input, true);
+    return this.request<Record<string, unknown>>('POST', '/api/publish/dispatch', {
+      body: input,
+      authMode: 'api',
+    });
   }
 
   captureSpokenDraft(input: {
@@ -239,7 +289,10 @@ export class BylinedClient {
     format?: 'article' | 'social_thread' | 'podcast_short';
     llmProvider?: string;
   }) {
-    return this.request<Record<string, unknown>>('POST', '/api/spokendraft/capture', input, true);
+    return this.request<Record<string, unknown>>('POST', '/api/spokendraft/capture', {
+      body: input,
+      authMode: 'api',
+    });
   }
 
   produceRoundtable(input: {
@@ -248,14 +301,20 @@ export class BylinedClient {
     panelistCount?: number;
     targetMinutes?: number;
   }) {
-    return this.request<Record<string, unknown>>('POST', '/api/roundtable/produce', input, true);
+    return this.request<Record<string, unknown>>('POST', '/api/roundtable/produce', {
+      body: input,
+      authMode: 'api',
+    });
   }
 
   listWebhooks() {
-    return this.request<Record<string, unknown>>('GET', '/api/webhooks', undefined, true);
+    return this.request<Record<string, unknown>>('GET', '/api/webhooks', { authMode: 'api' });
   }
 
   registerWebhook(input: { url: string; events?: string[]; description?: string }) {
-    return this.request<Record<string, unknown>>('POST', '/api/webhooks', input, true);
+    return this.request<Record<string, unknown>>('POST', '/api/webhooks', {
+      body: input,
+      authMode: 'api',
+    });
   }
 }

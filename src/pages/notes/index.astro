@@ -47,27 +47,28 @@ const localNotes: UnifiedNote[] = localEntries.map((entry) => ({
 
 const runtimeEnv = (Astro.locals as { runtime?: { env?: Record<string, string | undefined> } }).runtime?.env;
 const bylinedBaseUrl = (runtimeEnv?.BYLINED_API_URL || '').trim() || undefined;
-const bylinedOrgId = (runtimeEnv?.BYLINED_ORG_ID || '').trim() || undefined;
-const bylinedApiKey = (runtimeEnv?.BYLINED_API_KEY || '').trim() || undefined;
+const bylinedContentKey = (runtimeEnv?.BYLINED_CONTENT_KEY || '').trim() || undefined;
 
 let livePosts: BylinedPost[] = [];
 let bylinedConnected = false;
 
-try {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
-  const client = new BylinedClient({
-    baseUrl: bylinedBaseUrl,
-    orgId: bylinedOrgId,
-    apiKey: bylinedApiKey,
-    fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
-  });
-  const res = await client.listPosts({ limit: 50, format: 'markdown' });
-  clearTimeout(timer);
-  livePosts = Array.isArray(res.posts) ? res.posts : [];
-  bylinedConnected = true;
-} catch {
-  livePosts = [];
+// Fail closed: only query Bylined when a publication-scoped BYLINED_CONTENT_KEY (bnl_pub_...) is configured.
+if (bylinedContentKey) {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const client = new BylinedClient({
+      baseUrl: bylinedBaseUrl,
+      contentKey: bylinedContentKey,
+      fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
+    });
+    const res = await client.listPosts({ limit: 50, format: 'markdown' });
+    clearTimeout(timer);
+    livePosts = Array.isArray(res.posts) ? res.posts : [];
+    bylinedConnected = true;
+  } catch {
+    livePosts = [];
+  }
 }
 
 const mergedMap = new Map<string, UnifiedNote>();
@@ -100,45 +101,48 @@ const SDK_SNIPPETS: Record<string, { label: string; install: string; code: strin
     install: 'npm install @secnix/bylined-sdk',
     code: `import { BylinedClient, verifyBylinedWebhookSignature } from '@secnix/bylined-sdk';
 
-const bylined = new BylinedClient({ orgId: 'your_org_id' });
+const bylined = new BylinedClient({
+  contentKey: process.env.BYLINED_CONTENT_KEY, // bnl_pub_... (publication-scoped)
+});
 const { posts } = await bylined.listPosts({ limit: 12 });
 const article = await bylined.getPost('engineering-discipline-age-of-ai');`,
   },
   py: {
     label: 'Python',
     install: 'pip install secnix-bylined',
-    code: `from bylined import BylinedClient, verify_webhook_signature
+    code: `import os
+from bylined import BylinedClient, verify_webhook_signature
 
-client = BylinedClient(org_id="your_org_id")
+client = BylinedClient(content_key=os.environ["BYLINED_CONTENT_KEY"])
 posts = client.list_posts(limit=12)
 article = client.get_post("engineering-discipline-age-of-ai")`,
   },
   go: {
     label: 'Go',
     install: 'go get secnix/bylined-go',
-    code: `client := bylined.NewClient("", "", "your_org_id")
+    code: `client := bylined.NewClient("", os.Getenv("BYLINED_CONTENT_KEY"), "")
 res, err := client.ListPosts(ctx, bylined.ListPostsOptions{Limit: 12})
-post, err := client.GetPost(ctx, "engineering-discipline-age-of-ai", "", "both")`,
+post, err := client.GetPost(ctx, "engineering-discipline-age-of-ai", "both")`,
   },
   php: {
     label: 'PHP',
     install: 'composer require secnix/bylined-sdk',
-    code: `$client = new \\Secnix\\Bylined\\BylinedClient(orgId: 'your_org_id');
+    code: `$client = new \\Secnix\\Bylined\\BylinedClient(contentKey: getenv('BYLINED_CONTENT_KEY'));
 $posts = $client->listPosts(limit: 12);
 $post = $client->getPost('engineering-discipline-age-of-ai');`,
   },
   rb: {
     label: 'Ruby',
     install: 'gem install secnix-bylined',
-    code: `client = Bylined::Client.new(org_id: "your_org_id")
+    code: `client = Bylined::Client.new(content_key: ENV.fetch("BYLINED_CONTENT_KEY"))
 posts = client.list_posts(limit: 12)
 post = client.get_post("engineering-discipline-age-of-ai")`,
   },
   html: {
     label: 'HTML Embed',
-    install: 'Zero build step -- drop into any page',
+    install: 'Zero build step -- origin-locked publication key',
     code: `<script type="module" src="/embed/bylined-embed.js"></script>
-<bylined-feed org="your_org_id" limit="6" link-base="/notes/"></bylined-feed>`,
+<bylined-feed token="bnl_pub_YOUR_ORIGIN_LOCKED_KEY" limit="6" link-base="/notes/"></bylined-feed>`,
   },
 };
 

@@ -22,19 +22,21 @@ if (localEntry) {
   renderedLocal = await render(localEntry);
 } else if (slug) {
   const runtimeEnv = (Astro.locals as { runtime?: { env?: Record<string, string | undefined> } }).runtime?.env;
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 3000);
-    const client = new BylinedClient({
-      baseUrl: (runtimeEnv?.BYLINED_API_URL || '').trim() || undefined,
-      orgId: (runtimeEnv?.BYLINED_ORG_ID || '').trim() || undefined,
-      apiKey: (runtimeEnv?.BYLINED_API_KEY || '').trim() || undefined,
-      fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
-    });
-    livePost = await client.getPost(slug, { format: 'html' });
-    clearTimeout(timer);
-  } catch {
-    livePost = null;
+  const bylinedContentKey = (runtimeEnv?.BYLINED_CONTENT_KEY || '').trim() || undefined;
+  if (bylinedContentKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      const client = new BylinedClient({
+        baseUrl: (runtimeEnv?.BYLINED_API_URL || '').trim() || undefined,
+        contentKey: bylinedContentKey,
+        fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
+      });
+      livePost = await client.getPost(slug, { format: 'html' });
+      clearTimeout(timer);
+    } catch {
+      livePost = null;
+    }
   }
 }
 
