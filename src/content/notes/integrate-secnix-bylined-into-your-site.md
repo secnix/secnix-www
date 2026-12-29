@@ -1,11 +1,11 @@
 ---
 title: "Integrate Secnix Bylined Into Your Site: Headless Publishing & Multi-Language SDKs"
-description: "How to connect any modern web stack -- Astro, Next.js, Django, FastAPI, Go, Laravel, Rails, or static HTML -- to Secnix Bylined using publication-scoped Content Delivery Keys, zero-dependency SDKs, and fail-closed HMAC-SHA256 webhooks."
+description: "How to connect any modern web stack -- Astro, Next.js, Django, FastAPI, Go, Laravel, Rails, or static HTML -- to Secnix Bylined using publication-scoped Content Delivery Keys, RBAC-enforced publishing, zero-dependency SDKs, and fail-closed HMAC-SHA256 webhooks."
 pubDate: "2026-12-29"
 cat: "web"
 tag: "Web & Edge"
 author: "Justin Cook"
-readingTime: "8 min read"
+readingTime: "10 min read"
 archived: false
 ---
 
@@ -15,16 +15,23 @@ Secnix Bylined takes a different approach. Your writing, voice-first SpokenDraft
 
 In fact, the `/notes/` section you are reading right now is wired up with this exact pattern.
 
-## 1. Publication-Scoped Authentication & Tenant Isolation
+## 1. Two-Key Security Model & Publication Isolation
 
-When multiple teams and individual creators publish both personal and corporate blogs on the same platform, there is zero room for cross-tenant leakage or a website accidentally pulling the wrong feed.
+When multiple teams and individual creators publish both personal and corporate blogs on the same platform, there is zero room for cross-tenant leakage, accidentally publishing a personal draft to a company blog, or a website pulling the wrong feed.
 
-Bylined enforces strict authentication on both the **publish** side and the **content delivery** side:
+Bylined separates **read-only content delivery** from **publishing and studio writes** using two distinct credential classes:
 
-- **Dedicated Content Delivery Keys (`bnl_pub_...`)**: Every headless read requires a read-only Content Delivery Key minted via `POST /api/content/keys` (Admin or Owner org role required). Only the SHA-256 hash is stored in D1.
-- **Cryptographic Publication Binding**: Each `bnl_pub_...` key is bound on the server to **exactly one `(org_id, publication_id)`** channel (for example, `secnix-notes` versus `personal`). Client-supplied `?org=` parameters are never trusted; the server derives the tenant and publication exclusively from the verified key hash.
-- **Origin Locking for Browser Embeds**: Content Delivery Keys accept an optional `allowedOrigins` allowlist so browser `<bylined-feed>` tokens can only be used from your own domain.
-- **RBAC-Enforced Publishing**: Every publish call (whether via browser session or `bnl_live_...` Studio API key) is verified against `org_memberships` (`editor`, `admin`, or `owner` required) and targets an explicit `publicationId`.
+| Credential Prefix | Purpose | Minimum Role to Mint | Scope |
+|---|---|---|---|
+| `bnl_pub_...` | Read-only Headless Content Delivery (`/api/content/posts`, `[slug]`, `feed.xml`) | `admin` or `owner` | Cryptographically bound in D1 (SHA-256 hash only) to **one `(org_id, publication_id)`** channel and optional `allowedOrigins` |
+| `bnl_live_...` | Studio writes, publishing (`/api/publish/dispatch`), and key management (`/api/content/keys`) | Org member (`editor`+ to publish, `admin`+ to mint keys) | Bound to the user's verified `org_id` and `org_memberships` role |
+
+Core security invariants enforced on the server:
+
+- **Zero Trust in Client Parameters**: Client-supplied `?org=` or `?publication=` query parameters are ignored on `/api/content/*`. The server derives `(org_id, publication_id)` exclusively from the SHA-256 hash of the verified `bnl_pub_...` token. Unauthenticated requests return `401`.
+- **Private Cache Isolation**: Content Delivery responses return `Cache-Control: private, max-age=60` so shared edge caches never bleed one publication's payload into another tenant's response.
+- **Origin Locking for Browser Embeds**: Content Delivery Keys accept an `allowedOrigins` allowlist. If a browser sends an `Origin` header outside that list, Bylined rejects the request with `403`.
+- **RBAC-Enforced Publishing**: Every call to `POST /api/publish/dispatch` -- whether from a browser session or a programmatic `bnl_live_...` key -- is verified against `org_memberships` (`editor`, `admin`, or `owner` required) and targets an explicit `publicationId`.
 
 Every SDK talks to the same authenticated HTTP surface:
 
@@ -33,9 +40,74 @@ Every SDK talks to the same authenticated HTTP surface:
 - `GET /api/content/feed.xml?token=bnl_pub_...` -- authenticated RSS 2.0 feed scoped strictly to the key's bound publication.
 - `POST <your-webhook-url>` -- optional real-time push notification signed with `x-bylined-signature: sha256=<hex>` using HMAC-SHA256 whenever a post is published or updated.
 
-## 2. Multi-Language Zero-Dependency SDKs
+## 2. Provisioning & Rotating Publication Keys
 
-Each official Bylined SDK uses only the language's standard library or native Web APIs (`fetch`, Web Crypto, `urllib`, `net/http`, `file_get_contents`, `Net::HTTP`). Zero transitive dependency trees, zero build friction.
+Before your website can read live posts, an `admin` or `owner` in your Bylined organization mints a dedicated `bnl_pub_...` key for that specific site and publication channel.
+
+### Mint a Publication-Scoped Key
+
+```bash
+curl -X POST "$BYLINED_API_URL/api/content/keys" \
+  -H "Authorization: Bearer bnl_live_YOUR_ADMIN_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "label": "Engineering Notes",
+    "publicationId": "secnix-notes",
+    "allowedOrigins": ["https://your-site.example"]
+  }'
+```
+
+The raw `bnl_pub_...` token is returned **once** on creation. Bylined stores only its SHA-256 digest and prefix (`key_prefix`) in D1.
+
+### List or Revoke Keys
+
+```bash
+# List active and revoked keys for your organization (never returns raw tokens)
+curl "$BYLINED_API_URL/api/content/keys" \
+  -H "Authorization: Bearer bnl_live_YOUR_ADMIN_KEY"
+
+# Immediately revoke a compromised or retired key
+curl -X DELETE "$BYLINED_API_URL/api/content/keys?id=<key_id>" \
+  -H "Authorization: Bearer bnl_live_YOUR_ADMIN_KEY"
+```
+
+### Bind Secrets to Your Site Runtime
+
+Never commit `bnl_pub_...` or webhook signing secrets to Git. On Cloudflare Workers, store them as encrypted Worker secrets:
+
+```bash
+npx wrangler secret put BYLINED_CONTENT_KEY
+npx wrangler secret put BYLINED_WEBHOOK_SECRET
+```
+
+## 3. Multi-Blog Isolation & Role-Based Publishing
+
+A single creator or engineering team can run completely isolated publications -- for instance, `secnix-notes` for corporate engineering deep dives and `personal` for personal essays -- without any risk of cross-publishing:
+
+1. **Separate Publication Channels**: Each publication has its own `publicationId` and its own `bnl_pub_...` delivery key. A site configured with the `secnix-notes` key can never see articles published to `personal`, even if both live in the same organization.
+2. **Explicit Target on Publish**: When publishing via `POST /api/publish/dispatch` (or the Studio publish panel), specify `publicationId`:
+
+```bash
+curl -X POST "$BYLINED_API_URL/api/publish/dispatch" \
+  -H "Authorization: Bearer bnl_live_YOUR_EDITOR_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "provider": "bylined_blog",
+    "publicationId": "secnix-notes",
+    "title": "Zero-Trust Headless Publishing",
+    "slug": "zero-trust-headless-publishing",
+    "subtitle": "How publication-scoped keys isolate multi-tenant feeds.",
+    "tags": ["Web & Edge", "Security"],
+    "markdown": "# Zero-Trust Headless Publishing\n\n...",
+    "publishStatus": "published"
+  }'
+```
+
+3. **Organization RBAC**: Only users with `editor`, `admin`, or `owner` membership in the target organization can publish. Users with `viewer` access receive `403`, and callers outside the organization cannot publish to or mint keys for it.
+
+## 4. Multi-Language Zero-Dependency SDKs
+
+Each official Bylined SDK (`secnix/bylined-sdk`) uses only the language's standard library or native Web APIs (`fetch`, Web Crypto, `urllib`, `net/http`, `file_get_contents`, `Net::HTTP`). Zero transitive dependency trees, zero build friction.
 
 ### TypeScript / JavaScript (Astro, Next.js, Remix, Cloudflare Workers, Node 20+)
 
@@ -102,18 +174,18 @@ If your site runs on plain HTML, Webflow, Squarespace, or a legacy CMS, drop in 
 <bylined-feed token="bnl_pub_YOUR_ORIGIN_LOCKED_KEY" limit="6" link-base="/notes/"></bylined-feed>
 ```
 
-## 3. How `secnix.com/notes/` Runs Hybrid Live + Archive
+## 5. How Our `/notes/` Route Runs Fail-Closed Hybrid Live + Archive
 
 Many engineering sites already have years of Markdown or static posts committed in Git. You do not need to migrate your entire archive on day one to adopt Bylined.
 
-On `secnix.com/notes/`, we run a fail-closed hybrid pattern:
+On `/notes/`, we run a fail-closed hybrid pattern:
 
 1. **Local Archive**: Historical 2018--2019 Engineering Titbits and core reference essays live as Markdown files in the site's Astro Content Collection.
-2. **Authenticated Live Feed**: When the Cloudflare Worker secret `BYLINED_CONTENT_KEY` (`bnl_pub_...`) is configured, `/notes/` calls `bylined.listPosts()` (with a strict 2.5-second `AbortController` timeout) and merges newly published posts from the bound publication into the grid, deduplicating by slug and sorting newest-first. If the key is unset, no upstream call is attempted.
+2. **Authenticated Live Feed**: When the Cloudflare Worker secret `BYLINED_CONTENT_KEY` (`bnl_pub_...`) is configured, `/notes/` calls `bylined.listPosts()` (with a strict 2.5-second `AbortController` timeout) and merges newly published posts from the bound `secnix-notes` publication into the grid, deduplicating by slug and sorting newest-first. If the key is unset, no upstream call is attempted.
 3. **Dynamic Slug Resolution**: `/notes/[slug]/` checks the local collection first and falls back to `bylined.getPost(slug, { format: 'html' })`, rendering live Bylined posts inside the exact same editorial layout with zero rebuild or redeploy required.
 4. **Resilience by Default**: If the upstream request ever times out, the page still renders the full local archive cleanly with zero 5xx errors.
 
-## 4. Fail-Closed Webhook Verification (HMAC-SHA256)
+## 6. Fail-Closed Webhook Verification (HMAC-SHA256)
 
 When you configure Bylined's **Signed Webhook** publishing target (for example, to trigger cache invalidation, search re-indexing, or an audit log), every `POST` request carries an `x-bylined-signature: sha256=<hex>` header computed over the raw request body.
 
@@ -146,7 +218,7 @@ export async function POST({ request, env }) {
 
 The Python (`verify_webhook_signature`), Go (`VerifyWebhookSignature`), PHP (`BylinedClient::verifyWebhookSignature`), and Ruby (`Bylined.verify_webhook_signature`) SDKs all ship the same constant-time HMAC-SHA256 helper out of the box.
 
-## 5. Choosing Between Push and Pull
+## 7. Choosing Between Push and Pull
 
 Bylined supports both integration models so you can match your existing infrastructure:
 
