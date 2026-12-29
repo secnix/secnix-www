@@ -1,19 +1,162 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { BylinedClient, type BylinedPost } from '../../lib/bylined-sdk';
 
-const allNotes = (await getCollection('notes')).sort((a, b) =>
-  b.data.pubDate.localeCompare(a.data.pubDate)
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+
+interface UnifiedNote {
+  slug: string;
+  title: string;
+  description: string;
+  pubDate: string;
+  cat: 'ai' | 'systems' | 'web';
+  tag: string;
+  author: string;
+  readingTime: string;
+  archived: boolean;
+  source: 'bylined' | 'local';
+}
+
+function inferCategory(tags: string[]): { cat: 'ai' | 'systems' | 'web'; tag: string } {
+  const lower = tags.map((t) => t.toLowerCase());
+  if (lower.some((t) => t.includes('ai') || t.includes('agent') || t.includes('llm') || t.includes('bylined'))) {
+    return { cat: 'ai', tag: tags[0] || 'Governed AI' };
+  }
+  if (lower.some((t) => t.includes('web') || t.includes('edge') || t.includes('css') || t.includes('safari') || t.includes('serverless'))) {
+    return { cat: 'web', tag: tags[0] || 'Web & Edge' };
+  }
+  return { cat: 'systems', tag: tags[0] || 'Distributed Systems' };
+}
+
+const localEntries = await getCollection('notes');
+const localNotes: UnifiedNote[] = localEntries.map((entry) => ({
+  slug: entry.id,
+  title: entry.data.title,
+  description: entry.data.description,
+  pubDate: entry.data.pubDate,
+  cat: entry.data.cat,
+  tag: entry.data.tag,
+  author: entry.data.author,
+  readingTime: entry.data.readingTime,
+  archived: entry.data.archived,
+  source: 'local',
+}));
+
+const runtimeEnv = (Astro.locals as { runtime?: { env?: Record<string, string | undefined> } }).runtime?.env;
+const bylinedBaseUrl = (runtimeEnv?.BYLINED_API_URL || '').trim() || undefined;
+const bylinedOrgId = (runtimeEnv?.BYLINED_ORG_ID || '').trim() || undefined;
+const bylinedApiKey = (runtimeEnv?.BYLINED_API_KEY || '').trim() || undefined;
+
+let livePosts: BylinedPost[] = [];
+let bylinedConnected = false;
+
+try {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  const client = new BylinedClient({
+    baseUrl: bylinedBaseUrl,
+    orgId: bylinedOrgId,
+    apiKey: bylinedApiKey,
+    fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
+  });
+  const res = await client.listPosts({ limit: 50, format: 'markdown' });
+  clearTimeout(timer);
+  livePosts = Array.isArray(res.posts) ? res.posts : [];
+  bylinedConnected = true;
+} catch {
+  livePosts = [];
+}
+
+const mergedMap = new Map<string, UnifiedNote>();
+for (const note of localNotes) {
+  mergedMap.set(note.slug, note);
+}
+for (const post of livePosts) {
+  const inferred = inferCategory(post.tags || []);
+  mergedMap.set(post.slug, {
+    slug: post.slug,
+    title: post.title,
+    description: post.subtitle || 'Published via Secnix Bylined.',
+    pubDate: String(post.publishedAt || '').slice(0, 10) || '2026-12-29',
+    cat: inferred.cat,
+    tag: inferred.tag,
+    author: post.authorName || 'Secnix Engineering',
+    readingTime: post.readingTime || '4 min read',
+    archived: false,
+    source: 'bylined',
+  });
+}
+
+const allNotes = Array.from(mergedMap.values()).sort((a, b) =>
+  b.pubDate.localeCompare(a.pubDate)
 );
+
+const SDK_SNIPPETS: Record<string, { label: string; install: string; code: string }> = {
+  ts: {
+    label: 'TypeScript / JS',
+    install: 'npm install @secnix/bylined-sdk',
+    code: `import { BylinedClient, verifyBylinedWebhookSignature } from '@secnix/bylined-sdk';
+
+const bylined = new BylinedClient({ orgId: 'your_org_id' });
+const { posts } = await bylined.listPosts({ limit: 12 });
+const article = await bylined.getPost('engineering-discipline-age-of-ai');`,
+  },
+  py: {
+    label: 'Python',
+    install: 'pip install secnix-bylined',
+    code: `from bylined import BylinedClient, verify_webhook_signature
+
+client = BylinedClient(org_id="your_org_id")
+posts = client.list_posts(limit=12)
+article = client.get_post("engineering-discipline-age-of-ai")`,
+  },
+  go: {
+    label: 'Go',
+    install: 'go get secnix/bylined-go',
+    code: `client := bylined.NewClient("", "", "your_org_id")
+res, err := client.ListPosts(ctx, bylined.ListPostsOptions{Limit: 12})
+post, err := client.GetPost(ctx, "engineering-discipline-age-of-ai", "", "both")`,
+  },
+  php: {
+    label: 'PHP',
+    install: 'composer require secnix/bylined-sdk',
+    code: `$client = new \\Secnix\\Bylined\\BylinedClient(orgId: 'your_org_id');
+$posts = $client->listPosts(limit: 12);
+$post = $client->getPost('engineering-discipline-age-of-ai');`,
+  },
+  rb: {
+    label: 'Ruby',
+    install: 'gem install secnix-bylined',
+    code: `client = Bylined::Client.new(org_id: "your_org_id")
+posts = client.list_posts(limit: 12)
+post = client.get_post("engineering-discipline-age-of-ai")`,
+  },
+  html: {
+    label: 'HTML Embed',
+    install: 'Zero build step -- drop into any page',
+    code: `<script type="module" src="/embed/bylined-embed.js"></script>
+<bylined-feed org="your_org_id" limit="6" link-base="/notes/"></bylined-feed>`,
+  },
+};
+
+const serializedSnippets = JSON.stringify(SDK_SNIPPETS);
 ---
 <BaseLayout title="Engineering Notes -- Secnix Systems" activePath="/notes">
-  <div class="space-y-8">
+  <div class="space-y-10">
     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
       <div class="space-y-2">
-        <div class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Technical Archive &amp; Deep Dives</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-xs uppercase tracking-wider text-brand-orange font-semibold">Technical Archive &amp; Deep Dives</span>
+          <span class="badge-cyan rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold">
+            {bylinedConnected ? 'Bylined Live Sync' : 'Bylined Ready'}
+          </span>
+        </div>
         <h1 class="text-3xl font-bold text-ink sm:text-4xl">Engineering Notes</h1>
         <p class="max-w-2xl text-sm text-body sm:text-base">
-          Full deep dives from the Secnix engineering desk, spanning governed AI workflows, web platform quirks, serverless transitions, and archived 2018--2019 Engineering Titbits.
+          Full deep dives from the Secnix engineering desk, combining live articles published via Secnix Bylined with our 2018--2019 Engineering Titbits archive.
         </p>
       </div>
       <div id="notes-filters" class="flex flex-wrap gap-2">
@@ -27,35 +170,40 @@ const allNotes = (await getCollection('notes')).sort((a, b) =>
     <div id="notes-grid" class="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {allNotes.map((note) => (
         <a
-          href={`/notes/${note.id}/`}
-          data-cat={note.data.cat}
+          href={`/notes/${note.slug}/`}
+          data-cat={note.cat}
           class="note-card glass-card group rounded-xl p-6 flex flex-col justify-between space-y-5 transition hover:border-orange-500/50 hover:-translate-y-0.5"
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class={`${note.data.cat === 'ai' ? 'badge-orange' : 'badge-cyan'} rounded-md px-2 py-0.5 text-[11px] font-semibold`}>
-                  {note.data.tag}
+                <span class={`${note.cat === 'ai' ? 'badge-orange' : 'badge-cyan'} rounded-md px-2 py-0.5 text-[11px] font-semibold`}>
+                  {note.tag}
                 </span>
-                {note.data.archived && (
+                {note.source === 'bylined' && (
+                  <span class="badge-orange rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold">
+                    Bylined
+                  </span>
+                )}
+                {note.archived && (
                   <span class="subtle-box rounded-md px-2 py-0.5 font-mono text-[10px] text-muted">
                     Archive
                   </span>
                 )}
               </div>
-              <span class="font-mono text-xs text-muted">{note.data.pubDate}</span>
+              <span class="font-mono text-xs text-muted">{note.pubDate}</span>
             </div>
             <h2 class="text-base font-bold text-ink leading-snug group-hover:text-brand-orange transition">
-              {note.data.title}
+              {note.title}
             </h2>
             <p class="text-xs leading-relaxed text-body">
-              {note.data.description}
+              {note.description}
             </p>
           </div>
 
           <div class="flex items-center justify-between border-t border-slate-500/15 pt-3 text-xs">
             <span class="text-muted">
-              {note.data.author} &middot; {note.data.readingTime}
+              {note.author} &middot; {note.readingTime}
             </span>
             <span class="font-semibold text-brand-orange group-hover:translate-x-0.5 transition">
               Read deep dive &rarr;
@@ -64,9 +212,43 @@ const allNotes = (await getCollection('notes')).sort((a, b) =>
         </a>
       ))}
     </div>
+
+    <section class="glass-card rounded-2xl p-6 sm:p-8 space-y-5">
+      <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div class="space-y-1.5">
+          <div class="font-mono text-xs uppercase tracking-wider text-brand-cyan font-semibold">Headless Publishing SDK</div>
+          <h2 class="text-xl font-bold text-ink">Integrate Secnix Bylined Into Your Site</h2>
+          <p class="max-w-2xl text-xs leading-relaxed text-body sm:text-sm">
+            This page is powered by the official zero-dependency Bylined SDK. Drop published articles, RSS feeds, and HMAC-SHA256 verified webhooks into any modern web stack.
+            <a href="/notes/integrate-secnix-bylined-into-your-site/" class="ml-1 font-semibold text-brand-orange hover:underline">
+              Read the full integration deep dive &rarr;
+            </a>
+          </p>
+        </div>
+        <div id="sdk-tabs" class="flex flex-wrap gap-1.5">
+          {Object.entries(SDK_SNIPPETS).map(([key, item]) => (
+            <button
+              type="button"
+              data-sdk={key}
+              class="sdk-tab-btn subtle-box rounded-lg px-2.5 py-1 text-xs font-medium text-body hover:text-ink transition"
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between rounded-t-xl border border-b-0 border-slate-500/20 bg-slate-900/90 px-4 py-2 text-xs font-mono text-slate-300">
+          <span id="sdk-install">npm install @secnix/bylined-sdk</span>
+          <span class="text-[11px] text-slate-400">Zero external dependencies</span>
+        </div>
+        <pre class="m-0 overflow-x-auto rounded-b-xl border border-slate-500/20 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-100"><code id="sdk-code">{SDK_SNIPPETS.ts.code}</code></pre>
+      </div>
+    </section>
   </div>
 
-  <script is:inline>
+  <script is:inline define:vars={{ serializedSnippets }}>
     (function () {
       var activeCat = 'all';
       var buttons = document.querySelectorAll('.note-filter-btn');
@@ -94,6 +276,33 @@ const allNotes = (await getCollection('notes')).sort((a, b) =>
       });
 
       applyFilter();
+
+      var SNIPPETS = JSON.parse(serializedSnippets);
+      var activeSdk = 'ts';
+      var sdkButtons = document.querySelectorAll('.sdk-tab-btn');
+      var sdkInstall = document.getElementById('sdk-install');
+      var sdkCode = document.getElementById('sdk-code');
+
+      function renderSdk() {
+        var current = SNIPPETS[activeSdk] || SNIPPETS.ts;
+        if (sdkInstall) sdkInstall.textContent = current.install;
+        if (sdkCode) sdkCode.textContent = current.code;
+        sdkButtons.forEach(function (btn) {
+          var active = btn.getAttribute('data-sdk') === activeSdk;
+          btn.className = active
+            ? 'sdk-tab-btn btn-primary-orange rounded-lg px-2.5 py-1 text-xs font-semibold transition'
+            : 'sdk-tab-btn subtle-box rounded-lg px-2.5 py-1 text-xs font-medium text-body hover:text-ink transition';
+        });
+      }
+
+      sdkButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeSdk = btn.getAttribute('data-sdk') || 'ts';
+          renderSdk();
+        });
+      });
+
+      renderSdk();
     })();
   </script>
 </BaseLayout>

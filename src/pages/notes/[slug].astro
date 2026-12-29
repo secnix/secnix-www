@@ -1,27 +1,64 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { BylinedClient, type BylinedPost } from '../../lib/bylined-sdk';
 
-export async function getStaticPaths() {
-  const allNotes = (await getCollection('notes')).sort((a, b) =>
-    b.data.pubDate.localeCompare(a.data.pubDate)
-  );
-  return allNotes.map((entry, idx) => ({
-    params: { slug: entry.id },
-    props: {
-      entry,
-      prev: idx < allNotes.length - 1 ? allNotes[idx + 1] : null,
-      next: idx > 0 ? allNotes[idx - 1] : null,
-    },
-  }));
+export const prerender = false;
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+
+const slug = String(Astro.params.slug || '').trim();
+const localNotes = (await getCollection('notes')).sort((a, b) =>
+  b.data.pubDate.localeCompare(a.data.pubDate)
+);
+
+const localIndex = localNotes.findIndex((entry) => entry.id === slug);
+const localEntry = localIndex >= 0 ? localNotes[localIndex] : null;
+
+let renderedLocal: Awaited<ReturnType<typeof render>> | null = null;
+let livePost: BylinedPost | null = null;
+
+if (localEntry) {
+  renderedLocal = await render(localEntry);
+} else if (slug) {
+  const runtimeEnv = (Astro.locals as { runtime?: { env?: Record<string, string | undefined> } }).runtime?.env;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const client = new BylinedClient({
+      baseUrl: (runtimeEnv?.BYLINED_API_URL || '').trim() || undefined,
+      orgId: (runtimeEnv?.BYLINED_ORG_ID || '').trim() || undefined,
+      apiKey: (runtimeEnv?.BYLINED_API_KEY || '').trim() || undefined,
+      fetchImpl: (input, init) => fetch(input, { ...init, signal: controller.signal }),
+    });
+    livePost = await client.getPost(slug, { format: 'html' });
+    clearTimeout(timer);
+  } catch {
+    livePost = null;
+  }
 }
 
-const { entry, prev, next } = Astro.props;
-const { Content } = await render(entry);
+if (!localEntry && !livePost) {
+  return new Response('Note not found', { status: 404 });
+}
+
+const title = localEntry ? localEntry.data.title : livePost!.title;
+const description = localEntry ? localEntry.data.description : (livePost!.subtitle || 'Published via Secnix Bylined.');
+const pubDate = localEntry ? localEntry.data.pubDate : String(livePost!.publishedAt || '').slice(0, 10);
+const author = localEntry ? localEntry.data.author : (livePost!.authorName || 'Secnix Engineering');
+const readingTime = localEntry ? localEntry.data.readingTime : (livePost!.readingTime || '4 min read');
+const tag = localEntry ? localEntry.data.tag : (livePost!.tags?.[0] || 'Bylined');
+const isAi = localEntry ? localEntry.data.cat === 'ai' : true;
+const archived = localEntry ? localEntry.data.archived : false;
+const canonicalUrl = localEntry ? localEntry.data.canonicalUrl : livePost?.url;
+
+const prev = localEntry && localIndex < localNotes.length - 1 ? localNotes[localIndex + 1] : null;
+const next = localEntry && localIndex > 0 ? localNotes[localIndex - 1] : null;
+const LocalContent = renderedLocal?.Content;
 ---
 <BaseLayout
-  title={`${entry.data.title} -- Secnix Systems`}
-  description={entry.data.description}
+  title={`${title} -- Secnix Systems`}
+  description={description}
   activePath="/notes"
 >
   <article class="mx-auto max-w-3xl space-y-8">
@@ -34,81 +71,88 @@ const { Content } = await render(entry);
       </a>
 
       <div class="flex flex-wrap items-center gap-2.5">
-        <span class={`${entry.data.cat === 'ai' ? 'badge-orange' : 'badge-cyan'} rounded-md px-2.5 py-0.5 text-xs font-semibold`}>
-          {entry.data.tag}
+        <span class={`${isAi ? 'badge-orange' : 'badge-cyan'} rounded-md px-2.5 py-0.5 text-xs font-semibold`}>
+          {tag}
         </span>
-        {entry.data.archived && (
+        {!localEntry && (
+          <span class="badge-orange rounded-md px-2.5 py-0.5 font-mono text-xs font-semibold">
+            Published via Bylined
+          </span>
+        )}
+        {archived && (
           <span class="subtle-box rounded-md px-2.5 py-0.5 font-mono text-xs text-muted">
             Engineering Titbits Archive
           </span>
         )}
-        <span class="font-mono text-xs text-muted">{entry.data.pubDate}</span>
+        <span class="font-mono text-xs text-muted">{pubDate}</span>
         <span class="text-xs text-muted">&middot;</span>
-        <span class="font-mono text-xs text-muted">{entry.data.readingTime}</span>
+        <span class="font-mono text-xs text-muted">{readingTime}</span>
       </div>
 
       <h1 class="text-3xl font-bold tracking-tight text-ink sm:text-4xl leading-tight">
-        {entry.data.title}
+        {title}
       </h1>
 
       <p class="text-base leading-relaxed text-body">
-        {entry.data.description}
+        {description}
       </p>
 
       <div class="flex flex-wrap items-center justify-between gap-3 border-y border-slate-500/15 py-3 text-xs text-muted">
         <div>
-          By <span class="font-semibold text-ink">{entry.data.author}</span> &middot; Secnix Engineering Desk
+          By <span class="font-semibold text-ink">{author}</span> &middot; Secnix Engineering Desk
         </div>
-        {entry.data.canonicalUrl && (
+        {canonicalUrl && (
           <a
-            href={entry.data.canonicalUrl}
+            href={canonicalUrl}
             target="_blank"
             rel="noopener noreferrer"
             class="font-medium text-brand-cyan hover:text-brand-orange transition"
           >
-            Original post on iwritecode.lol &rarr;
+            {localEntry ? 'Original post' : 'View on Bylined'} &rarr;
           </a>
         )}
       </div>
 
-      {entry.data.archived && (
+      {archived && (
         <div class="subtle-box rounded-xl px-4 py-3 text-xs leading-relaxed text-muted">
-          <strong class="text-ink">Archived Engineering Titbit ({entry.data.pubDate}):</strong> Preserved from the 2018--2019 Secnix Systems technical archive with original steps and diagrams intact for historical reference.
+          <strong class="text-ink">Archived Engineering Titbit ({pubDate}):</strong> Preserved from the 2018--2019 Secnix Systems technical archive with original steps and diagrams intact for historical reference.
         </div>
       )}
     </div>
 
     <div class="glass-card rounded-2xl p-6 sm:p-10">
       <div class="prose-editorial">
-        <Content />
+        {LocalContent ? <LocalContent /> : <div set:html={livePost?.html || ''} />}
       </div>
     </div>
 
-    <nav class="grid gap-4 sm:grid-cols-2" aria-label="Adjacent notes">
-      {prev ? (
-        <a
-          href={`/notes/${prev.id}/`}
-          class="glass-card group rounded-xl p-5 space-y-1.5 transition hover:border-orange-500/50"
-        >
-          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">&larr; Older Note</div>
-          <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
-            {prev.data.title}
-          </div>
-        </a>
-      ) : (
-        <div></div>
-      )}
-      {next && (
-        <a
-          href={`/notes/${next.id}/`}
-          class="glass-card group rounded-xl p-5 space-y-1.5 text-left sm:text-right transition hover:border-orange-500/50"
-        >
-          <div class="font-mono text-[11px] uppercase tracking-wider text-muted">Newer Note &rarr;</div>
-          <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
-            {next.data.title}
-          </div>
-        </a>
-      )}
-    </nav>
+    {(prev || next) && (
+      <nav class="grid gap-4 sm:grid-cols-2" aria-label="Adjacent notes">
+        {prev ? (
+          <a
+            href={`/notes/${prev.id}/`}
+            class="glass-card group rounded-xl p-5 space-y-1.5 transition hover:border-orange-500/50"
+          >
+            <div class="font-mono text-[11px] uppercase tracking-wider text-muted">&larr; Older Note</div>
+            <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
+              {prev.data.title}
+            </div>
+          </a>
+        ) : (
+          <div></div>
+        )}
+        {next && (
+          <a
+            href={`/notes/${next.id}/`}
+            class="glass-card group rounded-xl p-5 space-y-1.5 text-left sm:text-right transition hover:border-orange-500/50"
+          >
+            <div class="font-mono text-[11px] uppercase tracking-wider text-muted">Newer Note &rarr;</div>
+            <div class="text-sm font-bold text-ink group-hover:text-brand-orange transition leading-snug">
+              {next.data.title}
+            </div>
+          </a>
+        )}
+      </nav>
+    )}
   </article>
 </BaseLayout>
