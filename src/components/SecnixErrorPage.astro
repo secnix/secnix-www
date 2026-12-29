@@ -1,0 +1,100 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getErrorSpec } from '../lib/error-pages';
+
+interface Props {
+  code?: number;
+  requestedPath?: string;
+}
+
+const code = Astro.props.code ?? 404;
+const spec = getErrorSpec(code);
+const requestedPath = Astro.props.requestedPath || Astro.url.pathname;
+const isServerError = spec.code >= 500;
+---
+<BaseLayout
+  title={`${spec.code} ${spec.label} -- Secnix Systems`}
+  description={`${spec.code} ${spec.label}: ${spec.headline}`}
+>
+  <section class="mx-auto flex min-h-[68vh] max-w-2xl flex-col items-center justify-center py-10">
+    <div class="glass-card w-full rounded-2xl p-8 sm:p-10 space-y-6 text-center">
+      <div class="inline-flex items-center gap-2 rounded-full px-3.5 py-1 font-mono text-xs font-semibold uppercase tracking-wider badge-orange">
+        <span>HTTP {spec.code}</span>
+        <span>&middot;</span>
+        <span>{spec.label}</span>
+      </div>
+
+      <div class="font-mono text-6xl font-extrabold tracking-tight sm:text-7xl">
+        <span class={isServerError ? 'text-brand-orange' : 'text-brand-cyan'}>{spec.code}</span>
+      </div>
+
+      <div class="space-y-3">
+        <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+          {spec.headline}
+        </h1>
+        <p class="mx-auto max-w-lg text-sm leading-relaxed text-body sm:text-base">
+          {spec.body}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button
+          type="button"
+          id="secnix-go-back-btn"
+          class="btn-primary-orange rounded-lg px-5 py-2.5 text-sm font-semibold shadow-sm transition"
+        >
+          &larr; Go Back Where You Were
+        </button>
+        <a
+          href="/"
+          class="subtle-box rounded-lg px-5 py-2.5 text-sm font-semibold text-ink hover:opacity-85 transition"
+        >
+          Secnix Home
+        </a>
+        <a
+          href="/notes/"
+          class="subtle-box rounded-lg px-5 py-2.5 text-sm font-medium text-body hover:text-ink transition"
+        >
+          Engineering Notes
+        </a>
+        {isServerError && (
+          <button
+            type="button"
+            id="secnix-retry-btn"
+            class="subtle-box rounded-lg px-5 py-2.5 text-sm font-medium text-body hover:text-ink transition"
+          >
+            Try Again
+          </button>
+        )}
+      </div>
+
+      <div class="subtle-box mx-auto mt-4 flex flex-col gap-1 rounded-xl px-4 py-3 text-left font-mono text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+        <span class="truncate">Path: <strong class="text-ink">{requestedPath}</strong></span>
+        <span class="shrink-0">{spec.quip}</span>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var backBtn = document.getElementById('secnix-go-back-btn');
+      if (backBtn) {
+        backBtn.addEventListener('click', function () {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else if (document.referrer) {
+            window.location.href = document.referrer;
+          } else {
+            window.location.href = '/';
+          }
+        });
+      }
+      var retryBtn = document.getElementById('secnix-retry-btn');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
+    })();
+  </script>
+</BaseLayout>

@@ -41,7 +41,7 @@ if (localEntry) {
 }
 
 if (!localEntry && !livePost) {
-  return new Response('Note not found', { status: 404 });
+  return Astro.rewrite('/404');
 }
 
 const title = localEntry ? localEntry.data.title : livePost!.title;

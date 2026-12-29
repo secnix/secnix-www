@@ -1,0 +1,7 @@
+---
+import SecnixErrorPage from '../components/SecnixErrorPage.astro';
+
+export const prerender = false;
+Astro.response.status = 500;
+---
+<SecnixErrorPage code={500} requestedPath={Astro.url.pathname} />

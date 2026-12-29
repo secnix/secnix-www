@@ -1,0 +1,13 @@
+---
+import SecnixErrorPage from '../../components/SecnixErrorPage.astro';
+import { SECNIX_ERROR_CATALOG } from '../../lib/error-pages';
+
+export const prerender = false;
+
+const rawCode = Number(Astro.params.code || '404');
+const code = rawCode in SECNIX_ERROR_CATALOG ? rawCode : 404;
+const isPreview = Astro.url.searchParams.get('preview') === '1';
+
+Astro.response.status = isPreview ? 200 : code;
+---
+<SecnixErrorPage code={code} requestedPath={Astro.url.pathname} />
